@@ -1,1 +1,21 @@
 @import "tailwindcss";
+
+/* Font Awesome's icon display rule is unlayered, so keep responsive icon
+   visibility in unlayered CSS as well to make the breakpoint win reliably. */
+.evolution-arrow-down {
+    display: inline-block;
+}
+
+.evolution-arrow-right {
+    display: none;
+}
+
+@media (min-width: 40rem) {
+    .evolution-arrow-down {
+        display: none;
+    }
+
+    .evolution-arrow-right {
+        display: inline-block;
+    }
+}

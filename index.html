@@ -14,10 +14,8 @@
         integrity='sha512-QeR2VH+lsBE5LSAe1Q5EnTBbe7XTBubt8dG93Y7gidSgdMCr8nVqKcfKAMyN96SV8KDbZVTDXChatu5G2KQGzg=='
         crossorigin='anonymous' referrerpolicy='no-referrer'>
 
-    <!-- jquery link -->
-    <script src='https://cdnjs.cloudflare.com/ajax/libs/jquery/4.0.0/jquery.min.js'
-        integrity='sha512-8LENNbXmzI/Gbj+OwXmqR6V4QaUAw0/porPzy1+dQoJqC0JPHedWoe0DDOTL2uHA5XXJyIsPtiMHH86pVlay6A=='
-        crossorigin='anonymous' referrerpolicy='no-referrer'></script>
+    <!-- aos.js link -->
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
 
     <!-- tailwind link -->
     <link rel="stylesheet" href="./src/output.css">
@@ -90,8 +88,7 @@
     <!-- Hero start -->
     <main
         class="block w-[calc(100%-1rem)] max-w-5xl px-3 py-4 mx-auto bg-white/95 rounded-xl sm:w-[calc(100%-2rem)] sm:px-6 md:px-8 md:py-6 mt-6 sm:mt-10">
-        <section id="Search"
-            class="w-full flex flex-col gap-3 md:flex-row md:items-center mb-6 sm:mb-8">
+        <section id="Search" class="w-full flex flex-col gap-3 md:flex-row md:items-center mb-6 sm:mb-8">
             <div
                 class="relative inline-flex w-full min-w-0 rounded-lg p-1.5 flex-row items-center gap-2 border border-slate-300 shadow-sm focus-within:border-red-700 focus-within:ring-2 focus-within:ring-red-100 md:flex-1">
                 <button type="button" aria-label="Submit"
@@ -109,113 +106,133 @@
                 </ul>
 
             </div>
-<div aria-label="Filter and sort Pokémon" class="flex flex-col gap-3 sm:flex-row sm:items-center md:shrink-0">
-            <div class="flex items-center gap-2 text-sm font-medium text-slate-700">
-                <span>Type</span>
-                <div class="relative w-full sm:w-44" data-dropdown="type">
-                    <button type="button" id="typeFilterButton" aria-haspopup="listbox" aria-expanded="false"
-                        aria-controls="typeFilterOptions"
-                        class="flex w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-sm font-normal text-slate-700 shadow-sm transition hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-red-100">
-                        <span id="typeFilterLabel">All types</span><i
-                            class="fa-solid fa-chevron-down ml-3 text-xs text-slate-400"></i>
-                    </button>
-                    <ul id="typeFilterOptions" role="listbox" aria-labelledby="typeFilterButton"
-                        class="hidden absolute left-0 right-0 top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
-                        <li role="option" aria-selected="true" data-value=""
-                            class="cursor-pointer px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">All types</li>
-                        <li role="option" aria-selected="false" data-value="normal"
-                            class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">Normal
-                        </li>
-                        <li role="option" aria-selected="false" data-value="fire"
-                            class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">Fire
-                        </li>
-                        <li role="option" aria-selected="false" data-value="water"
-                            class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">Water
-                        </li>
-                        <li role="option" aria-selected="false" data-value="electric"
-                            class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">
-                            Electric</li>
-                        <li role="option" aria-selected="false" data-value="grass"
-                            class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">Grass
-                        </li>
-                        <li role="option" aria-selected="false" data-value="ice"
-                            class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">Ice
-                        </li>
-                        <li role="option" aria-selected="false" data-value="fighting"
-                            class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">
-                            Fighting</li>
-                        <li role="option" aria-selected="false" data-value="poison"
-                            class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">Poison
-                        </li>
-                        <li role="option" aria-selected="false" data-value="ground"
-                            class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">Ground
-                        </li>
-                        <li role="option" aria-selected="false" data-value="flying"
-                            class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">Flying
-                        </li>
-                        <li role="option" aria-selected="false" data-value="psychic"
-                            class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">
-                            Psychic</li>
-                        <li role="option" aria-selected="false" data-value="bug"
-                            class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">Bug
-                        </li>
-                        <li role="option" aria-selected="false" data-value="rock"
-                            class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">Rock
-                        </li>
-                        <li role="option" aria-selected="false" data-value="ghost"
-                            class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">Ghost
-                        </li>
-                        <li role="option" aria-selected="false" data-value="dragon"
-                            class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">Dragon
-                        </li>
-                        <li role="option" aria-selected="false" data-value="dark"
-                            class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">Dark
-                        </li>
-                        <li role="option" aria-selected="false" data-value="steel"
-                            class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">Steel
-                        </li>
-                        <li role="option" aria-selected="false" data-value="fairy"
-                            class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">Fairy
-                        </li>
-                    </ul>
+            <div aria-label="Filter and sort PokÃƒÂ©mon"
+                class="flex flex-col gap-3 sm:flex-row sm:items-center md:shrink-0">
+                <div class="flex items-center gap-2 text-sm font-medium text-slate-700">
+                    <span>Type</span>
+                    <div class="relative w-full sm:w-44" data-dropdown="type">
+                        <button type="button" id="typeFilterButton" aria-haspopup="listbox" aria-expanded="false"
+                            aria-controls="typeFilterOptions"
+                            class="flex w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-sm font-normal text-slate-700 shadow-sm transition hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-red-100">
+                            <span id="typeFilterLabel">All types</span><i
+                                class="fa-solid fa-chevron-down ml-3 text-xs text-slate-400"></i>
+                        </button>
+                        <ul id="typeFilterOptions" role="listbox" aria-labelledby="typeFilterButton"
+                            class="hidden absolute left-0 right-0 top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+                            <li role="option" aria-selected="true" data-value=""
+                                class="cursor-pointer px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">All types
+                            </li>
+                            <li role="option" aria-selected="false" data-value="normal"
+                                class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">
+                                Normal
+                            </li>
+                            <li role="option" aria-selected="false" data-value="fire"
+                                class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">
+                                Fire
+                            </li>
+                            <li role="option" aria-selected="false" data-value="water"
+                                class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">
+                                Water
+                            </li>
+                            <li role="option" aria-selected="false" data-value="electric"
+                                class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">
+                                Electric</li>
+                            <li role="option" aria-selected="false" data-value="grass"
+                                class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">
+                                Grass
+                            </li>
+                            <li role="option" aria-selected="false" data-value="ice"
+                                class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">
+                                Ice
+                            </li>
+                            <li role="option" aria-selected="false" data-value="fighting"
+                                class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">
+                                Fighting</li>
+                            <li role="option" aria-selected="false" data-value="poison"
+                                class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">
+                                Poison
+                            </li>
+                            <li role="option" aria-selected="false" data-value="ground"
+                                class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">
+                                Ground
+                            </li>
+                            <li role="option" aria-selected="false" data-value="flying"
+                                class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">
+                                Flying
+                            </li>
+                            <li role="option" aria-selected="false" data-value="psychic"
+                                class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">
+                                Psychic</li>
+                            <li role="option" aria-selected="false" data-value="bug"
+                                class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">
+                                Bug
+                            </li>
+                            <li role="option" aria-selected="false" data-value="rock"
+                                class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">
+                                Rock
+                            </li>
+                            <li role="option" aria-selected="false" data-value="ghost"
+                                class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">
+                                Ghost
+                            </li>
+                            <li role="option" aria-selected="false" data-value="dragon"
+                                class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">
+                                Dragon
+                            </li>
+                            <li role="option" aria-selected="false" data-value="dark"
+                                class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">
+                                Dark
+                            </li>
+                            <li role="option" aria-selected="false" data-value="steel"
+                                class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">
+                                Steel
+                            </li>
+                            <li role="option" aria-selected="false" data-value="fairy"
+                                class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100">
+                                Fairy
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 text-sm font-medium text-slate-700">
+                    <span>Sort</span>
+                    <div class="relative w-full sm:w-56" data-dropdown="sort">
+                        <button type="button" id="sortPokemonsButton" aria-haspopup="listbox" aria-expanded="false"
+                            aria-controls="sortPokemonsOptions"
+                            class="flex w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-sm font-normal text-slate-700 shadow-sm transition hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-red-100">
+                            <span id="sortPokemonsLabel">Number: low to high</span><i
+                                class="fa-solid fa-chevron-down ml-3 text-xs text-slate-400"></i>
+                        </button>
+                        <ul id="sortPokemonsOptions" role="listbox" aria-labelledby="sortPokemonsButton"
+                            class="hidden absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+                            <li role="option" aria-selected="true" data-value="number"
+                                class="cursor-pointer px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">Number: low
+                                to
+                                high</li>
+                            <li role="option" aria-selected="false" data-value="number-desc"
+                                class="cursor-pointer px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">Number: high
+                                to
+                                low</li>
+                            <li role="option" aria-selected="false" data-value="name"
+                                class="cursor-pointer px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">Name: A to Z
+                            </li>
+                            <li role="option" aria-selected="false" data-value="name-desc"
+                                class="cursor-pointer px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">Name: Z to A
+                            </li>
+                        </ul>
+                    </div>
                 </div>
             </div>
-            <div class="flex items-center gap-2 text-sm font-medium text-slate-700">
-                <span>Sort</span>
-                <div class="relative w-full sm:w-56" data-dropdown="sort">
-                    <button type="button" id="sortPokemonsButton" aria-haspopup="listbox" aria-expanded="false"
-                        aria-controls="sortPokemonsOptions"
-                        class="flex w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-sm font-normal text-slate-700 shadow-sm transition hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-red-100">
-                        <span id="sortPokemonsLabel">Number: low to high</span><i
-                            class="fa-solid fa-chevron-down ml-3 text-xs text-slate-400"></i>
-                    </button>
-                    <ul id="sortPokemonsOptions" role="listbox" aria-labelledby="sortPokemonsButton"
-                        class="hidden absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
-                        <li role="option" aria-selected="true" data-value="number"
-                            class="cursor-pointer px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">Number: low to
-                            high</li>
-                        <li role="option" aria-selected="false" data-value="number-desc"
-                            class="cursor-pointer px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">Number: high to
-                            low</li>
-                        <li role="option" aria-selected="false" data-value="name"
-                            class="cursor-pointer px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">Name: A to Z</li>
-                        <li role="option" aria-selected="false" data-value="name-desc"
-                            class="cursor-pointer px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">Name: Z to A</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
         </section>
-        <section id="pokemonCardsContainer"
-            class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
+        <section id="pokemonCardsContainer" aria-label="PokÃƒÂ©mon results" tabindex="-1"
+            class="scroll-mt-4 grid grid-cols-2 gap-3 focus:outline-none sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5">
         </section>
-        <div class="mt-7 flex justify-center">
+        <div id="loadMoreContainer" class="mt-7 flex justify-center">
             <button type="button" id="loadMoreButton"
-                class="hidden rounded-lg bg-red-700 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2">
-                Load more Pokémon
+                class="hidden min-h-11 rounded-lg bg-red-700 px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-300 focus:ring-offset-2">
+                Load more Pokemon
             </button>
-        </div>
-        <section id="notFoundMessage" role="status" aria-live="polite"
+        </div>        <section id="notFoundMessage" role="status" aria-live="polite"
             class="hidden my-10 mx-auto w-full max-w-xl rounded-3xl border border-slate-200/80 bg-white px-6 py-12 text-center shadow-sm sm:px-12">
             <div
                 class="relative mx-auto mb-6 flex h-44 w-44 items-center justify-center rounded-full bg-linear-to-b from-amber-50 to-orange-100/80 ring-8 ring-orange-50/50 sm:h-48 sm:w-48">
@@ -244,7 +261,9 @@
     <!-- Hero end -->
 </body>
 
+<!-- aos.js link -->
+<script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
 <!-- script.js -->
 <script src="./js/script.js"></script>
 
-</html> 
+</html>

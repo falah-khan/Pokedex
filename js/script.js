@@ -35,8 +35,8 @@ let activeSuggestionIndex = -1;
 let pokemonTypesLoaded = false;
 let selectedType = "";
 let selectedSort = "number";
-const pokemonBatchSize = 8;
-let visiblePokemonCount = pokemonBatchSize;
+const pokemonPageSize = 8;
+let visiblePokemonCount = pokemonPageSize;
 
 function closeSuggestions() {
     suggestionsList.classList.add("hidden");
@@ -90,7 +90,7 @@ function setActiveSuggestion(nextIndex) {
 async function loadPokemonIndex() {
     try {
         const response = await fetch("https://pokeapi.co/api/v2/pokemon?limit=2000");
-        if (!response.ok) throw new Error("Could not load PokÃ©mons");
+        if (!response.ok) throw new Error("Could not load Pokemon");
 
         const data = await response.json();
         allPokemons = data.results.map((pokemon) => {
@@ -119,7 +119,7 @@ async function loadPokemonIndex() {
                 pokemonTypesLoaded = true;
             }
         } catch (error) {
-            console.error("Could not load Pokémon types", error);
+            console.error("Could not load PokÃ©mon types", error);
         }
 
         applyFilters();
@@ -132,16 +132,16 @@ async function loadPokemonIndex() {
                     <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/201.png" alt="Unown" class="h-40 w-40 object-contain drop-shadow-md sm:h-44 sm:w-44" />
                 </div>
                 <span class="mb-3 inline-flex rounded-full bg-red-50 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-red-700 ring-1 ring-inset ring-red-600/20">Connection problem</span>
-                <h2 class="mb-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Pokémon couldn't be loaded</h2>
-                <p class="mx-auto mb-6 max-w-md text-sm leading-relaxed text-slate-600 sm:text-base">We couldn't reach the Pokédex right now. Check your connection and try again.</p>
+                <h2 class="mb-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">PokÃ©mon couldn't be loaded</h2>
+                <p class="mx-auto mb-6 max-w-md text-sm leading-relaxed text-slate-600 sm:text-base">We couldn't reach the Pokemon right now. Check your connection and try again.</p>
                 <button type="button" class="rounded-lg bg-red-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2" onclick="loadPokemonIndex()">Try again</button>
             </div>`;
     }
 }
 
-async function displayPokemons(pokemons) {
+async function displayPokemons(pokemons, append = false) {
     const requestId = ++searchRequest;
-    pokemonCardsContainer.innerHTML = "";
+    if (!append) pokemonCardsContainer.innerHTML = "";
     notFoundMessage.classList.toggle("hidden", pokemons.length > 0);
     if (!pokemons.length) return;
 
@@ -157,7 +157,7 @@ async function displayPokemons(pokemons) {
     }));
 
     if (requestId !== searchRequest) return;
-    pokemonCardsContainer.innerHTML = details.filter(Boolean).map((pokemon) => {
+    const cards = details.filter(Boolean).map((pokemon) => {
         const artwork = pokemon.sprites.other?.["official-artwork"]?.front_default;
         const sprite = pokemon.sprites.front_default;
         const image = artwork || sprite;
@@ -165,7 +165,7 @@ async function displayPokemons(pokemons) {
             <span class="rounded-xl px-2 py-1 text-[0.55rem] md:text-xs font-semibold capitalize text-white ${typeColors[type.name] || "bg-slate-500"}">${type.name}</span>
         `).join("");
         return `
-        <a href="#" class="group relative block min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white transition-all duration-300 hover:-translate-y-1 hover:border-red-200 hover:shadow-lg focus:-translate-y-1 focus:border-red-200 focus:shadow-lg">
+        <a data-aos="flip-right" data-aos-duration="1000" href="./html/detail.html?id=${pokemon.id}" class="group relative block min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white transition-all duration-300 hover:-translate-y-1 hover:border-red-200 hover:shadow-lg focus:-translate-y-1 focus:border-red-200 focus:shadow-lg">
         <span class="absolute right-0 top-0 z-10 rounded-bl-2xl bg-rose-700 px-2.5 py-1.5 font-mono text-xs font-semibold tracking-wide text-white sm:px-3 sm:py-2 sm:text-sm">#${pokemon.id}</span>
             <img src="${image || ""}" data-fallback-src="${sprite || ""}" alt="${pokemon.name}" class="h-28 w-full object-contain p-2 transition-transform duration-300 ease-out group-hover:scale-105 group-focus:scale-105 sm:h-40 md:h-52" onerror="if (this.dataset.fallbackSrc && this.src !== this.dataset.fallbackSrc) { this.src = this.dataset.fallbackSrc; } else { this.onerror = null; this.style.display = 'none'; }" />
         <div class="px-2 pb-3 pt-1 sm:px-4 sm:pb-4">
@@ -176,36 +176,60 @@ async function displayPokemons(pokemons) {
 
     `;
     }).join("");
+    if (append) pokemonCardsContainer.insertAdjacentHTML("beforeend", cards);
+    else pokemonCardsContainer.innerHTML = cards;
     notFoundMessage.classList.toggle("hidden", details.some(Boolean));
+    AOS.refreshHard();
 }
 
 function handleSearch() {
     applyFilters();
 }
 
-function applyFilters(loadMore = false) {
+function applyFilters(resetVisibleCount = true) {
     if (!allPokemons.length) return;
-    if (loadMore) visiblePokemonCount += pokemonBatchSize;
-    else visiblePokemonCount = pokemonBatchSize;
+    if (resetVisibleCount) visiblePokemonCount = pokemonPageSize;
+
     const searchTerm = searchInput.value.trim().toLowerCase().replace(/^#\s*/, "");
-    const sortOrder = selectedSort;
     let matches = allPokemons.filter((pokemon) => {
         const matchesSearch = !searchTerm || pokemon.name.startsWith(searchTerm) || String(pokemon.id).startsWith(searchTerm);
         const matchesType = !selectedType || !pokemonTypesLoaded || pokemon.types.includes(selectedType);
         return matchesSearch && matchesType;
     });
     matches.sort((a, b) => {
-        if (sortOrder === "name") return a.name.localeCompare(b.name);
-        if (sortOrder === "name-desc") return b.name.localeCompare(a.name);
-        return sortOrder === "number-desc" ? b.id - a.id : a.id - b.id;
+        if (selectedSort === "name") return a.name.localeCompare(b.name);
+        if (selectedSort === "name-desc") return b.name.localeCompare(a.name);
+        return selectedSort === "number-desc" ? b.id - a.id : a.id - b.id;
     });
+
     const visibleMatches = matches.slice(0, visiblePokemonCount);
-    loadMoreButton.classList.toggle("hidden", matches.length <= visibleMatches.length);
+    loadMoreButton.classList.toggle("hidden", visibleMatches.length >= matches.length || matches.length === 0);
     displayPokemons(visibleMatches);
 }
 
-loadMoreButton.addEventListener("click", () => applyFilters(true));
+loadMoreButton.addEventListener("click", async () => {
+    const previousCount = visiblePokemonCount;
+    visiblePokemonCount += pokemonPageSize;
 
+    const searchTerm = searchInput.value.trim().toLowerCase().replace(/^#\s*/, "");
+    let matches = allPokemons.filter((pokemon) => {
+        const matchesSearch = !searchTerm || pokemon.name.startsWith(searchTerm) || String(pokemon.id).startsWith(searchTerm);
+        const matchesType = !selectedType || !pokemonTypesLoaded || pokemon.types.includes(selectedType);
+        return matchesSearch && matchesType;
+    });
+    matches.sort((a, b) => {
+        if (selectedSort === "name") return a.name.localeCompare(b.name);
+        if (selectedSort === "name-desc") return b.name.localeCompare(a.name);
+        return selectedSort === "number-desc" ? b.id - a.id : a.id - b.id;
+    });
+    const nextBatch = matches.slice(previousCount, visiblePokemonCount);
+    loadMoreButton.disabled = true;
+    loadMoreButton.textContent = "Loading...";
+    await displayPokemons(nextBatch, true);
+    loadMoreButton.disabled = false;
+    loadMoreButton.textContent = "Load more Pokemon";
+    loadMoreButton.classList.toggle("hidden", visiblePokemonCount >= matches.length);
+});
 searchInput.addEventListener("input", () => {
     clearSearchButton.classList.toggle("hidden", searchInput.value.length === 0);
     updateSuggestions();
@@ -347,3 +371,11 @@ selectall("#navLinks li").forEach((link) => {
         setMenuOpen(false);
     });
 });
+AOS.init({
+    duration: 700,   // Animation length in milliseconds (1000ms = 1s)
+    offset: 120,      // Distance (in px) from trigger point before animation starts
+    easing: 'ease-in-out', // Smoothness curve of the animation
+    once: true,       // Whether animation happens only once (true) or every time you scroll up/down (false)
+    mirror: false,    // Whether elements animate out while scrolling past them
+    delay: 0,         // Delay before animation starts (in ms)
+  });
