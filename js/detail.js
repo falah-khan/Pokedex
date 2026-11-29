@@ -1,4 +1,5 @@
-const MAX_POKEMON_ID = 1025;
+﻿const MAX_POKEMON_ID = 1025;
+const MAX_POKEMON_API_ID = 20000;
 const STAT_LABELS = {
     hp: "HP",
     attack: "Attack",
@@ -25,7 +26,7 @@ function getPokemonId() {
     const value = new URLSearchParams(window.location.search).get("id");
     if (!value || !/^\d+$/.test(value)) return null;
     const id = Number(value);
-    return Number.isSafeInteger(id) && id >= 1 && id <= MAX_POKEMON_ID ? id : null;
+    return Number.isSafeInteger(id) && id >= 1 && id <= MAX_POKEMON_API_ID ? id : null;
 }
 
 function formatName(value = "") {
@@ -44,30 +45,33 @@ function showError(message) {
 
 async function loadPokemon(id, updateHistory = false) {
     const requestId = ++activeRequest;
-    activePokemonId = id;
+    activePokemonId = id <= MAX_POKEMON_ID ? id : null;
     state.className = "rounded-2xl bg-white p-8 text-center shadow-sm";
     state.setAttribute("role", "status");
-    state.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-2xl text-red-700" aria-hidden="true"></i><p class="mt-3 text-sm text-slate-600">Loading Pokémon…</p>';
+    state.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-2xl text-red-700" aria-hidden="true"></i><p class="mt-3 text-sm text-slate-600">Loading Pokémon</p>';
     card.classList.add("hidden");
 
     try {
-        const [pokemonResponse, speciesResponse] = await Promise.all([
-            fetch(`https://pokeapi.co/api/v2/pokemon/${id}`),
-            fetch(`https://pokeapi.co/api/v2/pokemon-species/${id}`)
-        ]);
-        if (!pokemonResponse.ok || !speciesResponse.ok) throw new Error("Pokémon data could not be loaded.");
-        const [pokemon, species] = await Promise.all([pokemonResponse.json(), speciesResponse.json()]);
+        const pokemonResponse = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`);
+        if (!pokemonResponse.ok) throw new Error("Pokemon data could not be loaded.");
+        const pokemon = await pokemonResponse.json();
+        const speciesResponse = await fetch(pokemon.species.url);
+        if (!speciesResponse.ok) throw new Error("Pokemon species data could not be loaded.");
+        const species = await speciesResponse.json();
         if (requestId !== activeRequest) return;
-        const [previousResult, nextResult, evolutionResult] = await Promise.allSettled([
-            id > 1 ? fetch(`https://pokeapi.co/api/v2/pokemon/${id - 1}`).then((response) => response.ok ? response.json() : null) : null,
-            id < MAX_POKEMON_ID ? fetch(`https://pokeapi.co/api/v2/pokemon/${id + 1}`).then((response) => response.ok ? response.json() : null) : null,
-            species.evolution_chain?.url ? fetch(species.evolution_chain.url).then((response) => response.ok ? response.json() : null) : null
+
+        const [previousResult, nextResult, evolutionResult, typeResults] = await Promise.allSettled([
+            pokemon.id > 1 ? fetch(`https://pokeapi.co/api/v2/pokemon/${pokemon.id - 1}`).then((response) => response.ok ? response.json() : null) : null,
+            pokemon.id < MAX_POKEMON_ID ? fetch(`https://pokeapi.co/api/v2/pokemon/${pokemon.id + 1}`).then((response) => response.ok ? response.json() : null) : null,
+            species.evolution_chain?.url ? fetch(species.evolution_chain.url).then((response) => response.ok ? response.json() : null) : null,
+            Promise.all(pokemon.types.map(({ type }) => fetch(type.url).then((response) => response.ok ? response.json() : null)))
         ]);
         if (requestId !== activeRequest) return;
         renderPokemon(pokemon, species, {
             previous: previousResult.status === "fulfilled" ? previousResult.value : null,
             next: nextResult.status === "fulfilled" ? nextResult.value : null,
-            evolution: evolutionResult.status === "fulfilled" ? evolutionResult.value : null
+            evolution: evolutionResult.status === "fulfilled" ? evolutionResult.value : null,
+            typeData: typeResults.status === "fulfilled" ? typeResults.value.filter(Boolean) : []
         });
         state.classList.add("hidden");
         card.classList.remove("hidden");
@@ -120,6 +124,8 @@ function renderPokemon(pokemon, species, related) {
         return tag;
     }));
 
+    renderWeaknesses(related.typeData);
+
     const stats = byId("pokemonStats");
     stats.replaceChildren(...pokemon.stats.map(({ stat, base_stat }) => {
         const row = document.createElement("div");
@@ -150,11 +156,52 @@ function renderPokemon(pokemon, species, related) {
     const next = byId("nextPokemon");
     previous.href = `?id=${Math.max(1, id - 1)}`;
     next.href = `?id=${Math.min(MAX_POKEMON_ID, id + 1)}`;
-    previous.classList.toggle("invisible", id <= 1);
+    previous.classList.toggle("invisible", id <= 1 || id > MAX_POKEMON_ID);
     next.classList.toggle("invisible", id >= MAX_POKEMON_ID);
     setNeighbor(previous, related.previous);
     setNeighbor(next, related.next);
     renderEvolutionChain(related.evolution?.chain, id, accent);
+}
+
+function renderWeaknesses(typeData) {
+    const multipliers = new Map();
+    typeData.forEach(({ damage_relations: relations }) => {
+        relations.double_damage_from.forEach(({ name }) => multipliers.set(name, (multipliers.get(name) ?? 1) * 2));
+        relations.half_damage_from.forEach(({ name }) => multipliers.set(name, (multipliers.get(name) ?? 1) * 0.5));
+        relations.no_damage_from.forEach(({ name }) => multipliers.set(name, 0));
+    });
+
+    if (!typeData.length) {
+        ["pokemonWeaknesses", "pokemonResistances", "pokemonImmunities"].forEach((id) => {
+            const container = byId(id);
+            container.className = "text-sm text-slate-500";
+            container.textContent = "Type information is unavailable right now.";
+        });
+        return;
+    }
+    const groups = [
+        { id: "pokemonWeaknesses", matches: ([, multiplier]) => multiplier > 1, empty: "No weaknesses." },
+        { id: "pokemonResistances", matches: ([, multiplier]) => multiplier > 0 && multiplier < 1, empty: "No resistances." },
+        { id: "pokemonImmunities", matches: ([, multiplier]) => multiplier === 0, empty: "No immunities." }
+    ];
+    groups.forEach(({ id, matches, empty }) => {
+        const container = byId(id);
+        const matchups = [...multipliers.entries()].filter(matches)
+            .sort(([typeA], [typeB]) => typeA.localeCompare(typeB));
+        container.className = matchups.length ? "flex flex-wrap gap-2" : "text-sm text-slate-600";
+        if (!matchups.length) {
+            container.textContent = empty;
+            return;
+        }
+        container.replaceChildren(...matchups.map(([type, multiplier]) => {
+            const badge = document.createElement("span");
+            badge.className = "rounded-full px-3 py-1.5 text-xs font-bold capitalize text-white";
+            badge.style.backgroundColor = TYPE_COLORS[type] || TYPE_COLORS.normal;
+            badge.textContent = `${formatName(type)} · ${multiplier}×`;
+            badge.setAttribute("aria-label", `${formatName(type)}: ${multiplier} times damage`);
+            return badge;
+        }));
+    });
 }
 
 function setNeighbor(link, pokemon) {
@@ -209,7 +256,7 @@ function createEvolutionNode(node, currentId, accent) {
 
     if (node.evolves_to?.length) {
         const children = document.createElement("div");
-        children.className = "mt-3 flex flex-col items-center gap-3 pt-3 sm:ml-4 sm:mt-0 sm:flex-row sm:items-startsm:pl-4 sm:pt-0";
+        children.className = "mt-3 flex flex-col items-center gap-3 pt-3 sm:ml-4 sm:mt-0 sm:flex-row sm:items-start sm:pl-4 sm:pt-0";
         node.evolves_to.forEach((child) => {
             const branch = document.createElement("div");
             branch.className = "flex flex-col items-center sm:flex-row sm:items-start";

@@ -119,7 +119,7 @@ async function loadPokemonIndex() {
                 pokemonTypesLoaded = true;
             }
         } catch (error) {
-            console.error("Could not load PokÃ©mon types", error);
+            console.error("Could not load Pokémon types", error);
         }
 
         applyFilters();
@@ -132,7 +132,7 @@ async function loadPokemonIndex() {
                     <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/201.png" alt="Unown" class="h-40 w-40 object-contain drop-shadow-md sm:h-44 sm:w-44" />
                 </div>
                 <span class="mb-3 inline-flex rounded-full bg-red-50 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-red-700 ring-1 ring-inset ring-red-600/20">Connection problem</span>
-                <h2 class="mb-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">PokÃ©mon couldn't be loaded</h2>
+                <h2 class="mb-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Pokémon couldn't be loaded</h2>
                 <p class="mx-auto mb-6 max-w-md text-sm leading-relaxed text-slate-600 sm:text-base">We couldn't reach the Pokemon right now. Check your connection and try again.</p>
                 <button type="button" class="rounded-lg bg-red-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2" onclick="loadPokemonIndex()">Try again</button>
             </div>`;
@@ -165,9 +165,9 @@ async function displayPokemons(pokemons, append = false) {
             <span class="rounded-xl px-2 py-1 text-[0.55rem] md:text-xs font-semibold capitalize text-white ${typeColors[type.name] || "bg-slate-500"}">${type.name}</span>
         `).join("");
         return `
-        <a data-aos="flip-right" data-aos-duration="1000" href="./html/detail.html?id=${pokemon.id}" class="group relative block min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white transition-all duration-300 hover:-translate-y-1 hover:border-red-200 hover:shadow-lg focus:-translate-y-1 focus:border-red-200 focus:shadow-lg">
+        <a data-aos="fade-up" href="./html/detail.html?id=${pokemon.id}" class="group relative block min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white transition-all! duration-500! hover:-translate-y-1 hover:border-red-200 hover:shadow-lg focus:-translate-y-1 focus:border-red-200 focus:shadow-lg">
         <span class="absolute right-0 top-0 z-10 rounded-bl-2xl bg-rose-700 px-2.5 py-1.5 font-mono text-xs font-semibold tracking-wide text-white sm:px-3 sm:py-2 sm:text-sm">#${pokemon.id}</span>
-            <img src="${image || ""}" data-fallback-src="${sprite || ""}" alt="${pokemon.name}" class="h-28 w-full object-contain p-2 transition-transform duration-300 ease-out group-hover:scale-105 group-focus:scale-105 sm:h-40 md:h-52" onerror="if (this.dataset.fallbackSrc && this.src !== this.dataset.fallbackSrc) { this.src = this.dataset.fallbackSrc; } else { this.onerror = null; this.style.display = 'none'; }" />
+            <img src="${image || ""}" data-fallback-src="${sprite || ""}" alt="${pokemon.name}" class="h-28 w-full object-contain p-2 transition-transform duration-500 ease-out group-hover:scale-105 group-focus:scale-105 sm:h-40 md:h-52" onerror="if (this.dataset.fallbackSrc && this.src !== this.dataset.fallbackSrc) { this.src = this.dataset.fallbackSrc; } else { this.onerror = null; this.style.display = 'none'; }" />
         <div class="px-2 pb-3 pt-1 sm:px-4 sm:pb-4">
             <div class="mb-2 flex min-h-5 flex-wrap justify-center gap-1 sm:justify-start">${typeBadges}</div>
             <h2 class="truncate text-center text-sm font-semibold text-slate-900 capitalize sm:text-lg md:text-xl">${pokemon.name}</h2>
@@ -326,7 +326,8 @@ searchInput.addEventListener("keydown", (event) => {
     } else if (event.key === "ArrowUp" && !suggestionsList.classList.contains("hidden")) {
         event.preventDefault();
         setActiveSuggestion(activeSuggestionIndex - 1);
-    } else if (event.key === "Enter") {
+    } else if (event.key === "Enter" && !event.isComposing) {
+        event.preventDefault();
         const active = suggestionsList.querySelector('[aria-selected="true"]');
         if (active && !suggestionsList.classList.contains("hidden")) {
             event.preventDefault();
@@ -335,6 +336,7 @@ searchInput.addEventListener("keydown", (event) => {
             closeSuggestions();
             handleSearch();
         }
+        searchInput.blur();
     } else if (event.key === "Escape") {
         closeSuggestions();
     }
