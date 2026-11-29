@@ -21,6 +21,25 @@ const state = byId("detailState");
 const card = byId("pokemonDetail");
 let activeRequest = 0;
 let activePokemonId = null;
+function getSavedIds(key) {
+    try {
+        const value = JSON.parse(localStorage.getItem(key) || "[]");
+        return new Set(Array.isArray(value) ? value.filter((id) => Number.isSafeInteger(id) && id > 0) : []);
+    } catch { return new Set(); }
+}
+const favorites = getSavedIds("pokedex:favorites");
+const caughtPokemon = getSavedIds("pokedex:caught");
+function updateProgressButtons(id) {
+    const favorite = byId("detailFavorite");
+    const caught = byId("detailCaught");
+    const isFavorite = favorites.has(id);
+    const isCaught = caughtPokemon.has(id);
+    favorite.setAttribute("aria-pressed", String(isFavorite));
+    favorite.querySelector("i").className = `fa-${isFavorite ? "solid" : "regular"} fa-star`;
+    favorite.querySelector("span").textContent = isFavorite ? "Remove from favourites" : "Add to favourites";
+    caught.setAttribute("aria-pressed", String(isCaught));
+    caught.querySelector("span").textContent = isCaught ? "Caught" : "Mark as caught";
+}
 
 function getPokemonId() {
     const value = new URLSearchParams(window.location.search).get("id");
@@ -45,7 +64,7 @@ function showError(message) {
 
 async function loadPokemon(id, updateHistory = false) {
     const requestId = ++activeRequest;
-    activePokemonId = id <= MAX_POKEMON_ID ? id : null;
+    activePokemonId = id;
     state.className = "rounded-2xl bg-white p-8 text-center shadow-sm";
     state.setAttribute("role", "status");
     state.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-2xl text-red-700" aria-hidden="true"></i><p class="mt-3 text-sm text-slate-600">Loading Pokémon</p>';
@@ -87,6 +106,7 @@ function renderPokemon(pokemon, species, related) {
     const id = pokemon.id;
     const name = formatName(pokemon.name);
     document.title = `${name} | Pokédex`;
+    updateProgressButtons(id);
     byId("pokemonName").textContent = name;
     byId("pokemonNumber").textContent = `#${String(id).padStart(3, "0")}`;
     byId("pokemonImage").src = pokemon.sprites.other?.["official-artwork"]?.front_default
@@ -162,6 +182,19 @@ function renderPokemon(pokemon, species, related) {
     setNeighbor(next, related.next);
     renderEvolutionChain(related.evolution?.chain, id, accent);
 }
+
+byId("detailFavorite").addEventListener("click", () => {
+    if (favorites.has(activePokemonId)) favorites.delete(activePokemonId);
+    else favorites.add(activePokemonId);
+    try { localStorage.setItem("pokedex:favorites", JSON.stringify([...favorites])); } catch (error) { console.warn("Pokédex progress could not be saved.", error); }
+    updateProgressButtons(activePokemonId);
+});
+byId("detailCaught").addEventListener("click", () => {
+    if (caughtPokemon.has(activePokemonId)) caughtPokemon.delete(activePokemonId);
+    else caughtPokemon.add(activePokemonId);
+    try { localStorage.setItem("pokedex:caught", JSON.stringify([...caughtPokemon])); } catch (error) { console.warn("Pokédex progress could not be saved.", error); }
+    updateProgressButtons(activePokemonId);
+});
 
 function renderWeaknesses(typeData) {
     const multipliers = new Map();

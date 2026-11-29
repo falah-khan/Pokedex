@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#b91c1c">
+    <title>Favourites | Pokédex</title>
+    <link rel="shortcut icon" href="https://assets.pokemon.com/static2/_ui/img/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css"
+        crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="../src/output.css">
+</head>
+
+<body class="min-h-screen bg-[#f4f1e8] bg-fixed text-slate-800">
+    <!-- nav start -->
+    <header
+        class="block w-[calc(100%-1rem)] max-w-5xl px-3 py-2 mx-auto bg-white/95 shadow-lg shadow-slate-900/15 rounded-xl sm:w-[calc(100%-2rem)] sm:px-6 sm:py-4 mt-3 sm:mt-5">
+        <nav class="relative flex items-center justify-between mx-auto text-slate-800">
+            <div class="flex flex-1 flex-row items-center justify-between md:flex-row md:container">
+                <a href="../index.html" class="flex items-center space-x-3 rtl:space-x-reverse">
+                    <img src="https://archives.bulbagarden.net/media/upload/4/4b/Pok%C3%A9dex_logo.png"
+                        class="w-auto h-8 sm:h-9" alt="Pokedex Logo" />
+                </a>
+                <div id="navLinks"
+                    class="absolute left-0 right-0 top-full z-30 max-h-0 opacity-0 overflow-hidden transition-all duration-300 md:static md:max-h-none md:opacity-100 md:overflow-visible">
+                    <ul
+                        class="flex flex-col gap-2 mt-2 mb-0 rounded-xl border border-slate-100 bg-white p-3 shadow-lg md:flex-row md:items-center md:gap-6 md:border-0 md:bg-transparent md:p-0 md:shadow-none">
+                        <li
+                            class="flex items-center p-1 text-sm gap-x-2 text-slate-600 transition-all duration-300 hover:text-red-700 hover:-translate-y-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="w-6 h-6">
+                                <circle cx="50" cy="50" r="48" fill="#000000" stroke="#000000" stroke-width="2" />
+                                <path d="M 50,5 A 45,45 0 0,1 95,50 L 5,50 A 45,45 0 0,1 50,5 Z" fill="#FF1C1C" />
+                                <path d="M 5,50 A 45,45 0 0,0 95,50 L 50,50 Z" fill="#FFFFFF" />
+                                <line x1="4" y1="50" x2="96" y2="50" stroke="#000000" stroke-width="6" />
+                                <circle cx="50" cy="50" r="14" fill="#000000" />
+                                <circle cx="50" cy="50" r="9" fill="#FFFFFF" />
+                                <circle cx="50" cy="50" r="6" fill="#FFFFFF" stroke="#DCDCDC" stroke-width="1" />
+                            </svg>
+                            <a href="../index.html#pokemonCardsContainer" class="flex items-center">
+                                Pokemons
+                            </a>
+                        </li>
+                        <li
+                            class="flex items-center p-1 text-sm gap-x-2 text-slate-600 transition-all duration- hover:text-red-700 hover:-translate-y-1">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <a href="../index.html#Search" class="flex items-center">
+                                Search
+                            </a>
+                        </li>
+                        <li
+                            class="flex items-center p-1 text-sm gap-x-2 text-slate-600 transition-all duration-300 hover:text-red-700 hover:-translate-y-1">
+                            <i class="fa-solid fa-scale-balanced"></i> <a href="../index.html#pokemonCardsContainer"
+                                class="flex items-center">
+                                Compare
+                            </a>
+                        </li>
+                        <li
+                            class="flex items-center p-1 text-sm gap-x-2 text-slate-600 transition-all duration-300 hover:text-red-700 hover:-translate-y-1">
+                            <i class="fa-solid fa-star text-amber-400"></i>
+                            <a href="./favourites.html" class="flex items-center">
+                                Favourites
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <button
+                class="relative ml-2 p-4 h-10 w-10 shrink-0 select-none rounded-lg text-center text-xs text-inherit transition-all hover:bg-slate-100 focus:text-red-700 md:hidden"
+                type="button" id="menuIcon" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+                <span class="absolute transform -translate-x-1/2 -translate-y-1/2 top-1/2 left-1/2">
+                    <i class="fa-solid fa-bars font-bold text-2xl w-6 h-6 "></i>
+                </span>
+            </button>
+        </nav>
+    </header>
+    <!-- nav end -->
+
+    <!-- hero start -->
+    <main
+        class="mx-auto mt-6 w-[calc(100%-1rem)] max-w-5xl rounded-xl bg-white/95 px-4 py-6 shadow-sm sm:mt-10 sm:w-[calc(100%-2rem)] sm:px-8 sm:py-8">
+        <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <div>
+                <p class="text-sm font-semibold uppercase tracking-widest text-amber-600"><i
+                        class="fa-solid fa-star mr-1" aria-hidden="true"></i>Your collection</p>
+                <h1 class="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">Favourites</h1>
+                <p class="mt-1 text-sm text-slate-500">Your starred Pokémon are saved on this device.</p>
+            </div>
+            <p id="favoriteCount" class="rounded-full bg-amber-50 px-3 py-1 text-sm font-semibold text-amber-700"
+                aria-live="polite">0 Pokémon</p>
+        </div>
+        <section id="favoriteCards" aria-label="Favourite Pokémon"
+            class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5"></section>
+        <section id="favoriteMessage" role="status" aria-live="polite"
+            class="hidden mx-auto my-10 max-w-lg rounded-2xl border border-slate-200 bg-white px-6 py-10 text-center">
+            <i class="fa-regular fa-star text-4xl text-amber-400" aria-hidden="true"></i>
+            <h2 id="favoriteMessageTitle" class="mt-4 text-xl font-bold text-slate-900">No favourites yet</h2>
+            <p id="favoriteMessageText" class="mt-2 text-sm leading-6 text-slate-600">Star Pokémon from the Pokédex and
+                they will show up here.</p>
+            <a href="../index.html"
+                class="mt-5 inline-flex rounded-lg bg-red-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-800">Browse
+                Pokémon</a>
+        </section>
+        <section class="mt-10 border-t border-slate-200 pt-8" aria-labelledby="caughtHeading">
+            <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <p class="text-sm font-semibold uppercase tracking-widest text-emerald-700"><i
+                            class="fa-solid fa-check mr-1" aria-hidden="true"></i>Your progress</p>
+                    <h2 id="caughtHeading" class="mt-1 text-2xl font-bold text-slate-900 sm:text-3xl">Caught Pokémon</h2>
+                    <p class="mt-1 text-sm text-slate-500">Pokémon you have marked as caught.</p>
+                </div>
+                <p id="caughtCount" class="rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-700"
+                    aria-live="polite">0 Pokémon</p>
+            </div>
+            <div id="caughtCards" aria-label="Caught Pokémon"
+                class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 lg:gap-5"></div>
+            <p id="caughtMessage" role="status" aria-live="polite"
+                class="hidden mx-auto my-8 max-w-lg rounded-2xl border border-slate-200 bg-white px-6 py-8 text-center text-sm text-slate-600">
+                Mark Pokémon as caught from a card or its detail page, and they will appear here.
+            </p>
+        </section>
+    </main>
+    <!-- hero end -->
+
+</body>
+<!-- script -->
+<script src="../js/favourites.js" defer></script>
+
+</html>

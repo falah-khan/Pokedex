@@ -21,6 +21,19 @@ const sortPokemonsOptions = select("#sortPokemonsOptions");
 const notFoundMessage = select("#notFoundMessage");
 const menuButton = select("#menuIcon");
 const navLinks = select("#navLinks");
+const STORAGE_KEYS = { favorites: "pokedex:favorites", caught: "pokedex:caught" };
+function readSavedIds(key) {
+    try {
+        const value = JSON.parse(localStorage.getItem(key) || "[]");
+        return new Set(Array.isArray(value) ? value.filter((id) => Number.isSafeInteger(id) && id > 0) : []);
+    } catch { return new Set(); }
+}
+const favorites = readSavedIds(STORAGE_KEYS.favorites);
+const caughtPokemon = readSavedIds(STORAGE_KEYS.caught);
+function saveIds(key, ids) {
+    try { localStorage.setItem(key, JSON.stringify([...ids])); }
+    catch (error) { console.warn("Pokédex progress could not be saved.", error); }
+}
 const typeColors = {
     normal: "bg-stone-400", fire: "bg-red-500", water: "bg-blue-500",
     electric: "bg-yellow-400", grass: "bg-green-600", ice: "bg-cyan-400",
@@ -164,23 +177,53 @@ async function displayPokemons(pokemons, append = false) {
         const typeBadges = pokemon.types.map(({ type }) => `
             <span class="rounded-xl px-2 py-1 text-[0.55rem] md:text-xs font-semibold capitalize text-white ${typeColors[type.name] || "bg-slate-500"}">${type.name}</span>
         `).join("");
+        const isFavorite = favorites.has(pokemon.id);
+        const isCaught = caughtPokemon.has(pokemon.id);
         return `
-        <a data-aos="fade-up" href="./html/detail.html?id=${pokemon.id}" class="group relative block min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white transition-all! duration-500! hover:-translate-y-1 hover:border-red-200 hover:shadow-lg focus:-translate-y-1 focus:border-red-200 focus:shadow-lg">
-        <span class="absolute right-0 top-0 z-10 rounded-bl-2xl bg-rose-700 px-2.5 py-1.5 font-mono text-xs font-semibold tracking-wide text-white sm:px-3 sm:py-2 sm:text-sm">#${pokemon.id}</span>
-            <img src="${image || ""}" data-fallback-src="${sprite || ""}" alt="${pokemon.name}" class="h-28 w-full object-contain p-2 transition-transform duration-500 ease-out group-hover:scale-105 group-focus:scale-105 sm:h-40 md:h-52" onerror="if (this.dataset.fallbackSrc && this.src !== this.dataset.fallbackSrc) { this.src = this.dataset.fallbackSrc; } else { this.onerror = null; this.style.display = 'none'; }" />
-        <div class="px-2 pb-3 pt-1 sm:px-4 sm:pb-4">
-            <div class="mb-2 flex min-h-5 flex-wrap justify-center gap-1 sm:justify-start">${typeBadges}</div>
-            <h2 class="truncate text-center text-sm font-semibold text-slate-900 capitalize sm:text-lg md:text-xl">${pokemon.name}</h2>
-        </div>
-        </a>
-
-    `;
+        <article data-aos="fade-up" class="pokemon-card group relative min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white transition-all! duration-300! hover:-translate-y-1 hover:border-red-200 hover:shadow-lg">
+            <button type="button" data-action="favorite" data-id="${pokemon.id}" aria-label="${isFavorite ? "Remove" : "Add"} ${pokemon.name} ${isFavorite ? "from" : "to"} favourites" aria-pressed="${isFavorite}" class="card-action absolute left-2 top-2 z-10 rounded-full bg-white/95 p-2 text-amber-500 opacity-0 shadow transition group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 hover:scale-110 focus:opacity-100 ${isFavorite ? "is-active opacity-100" : ""}"><i class="fa-${isFavorite ? "solid" : "regular"} fa-star" aria-hidden="true"></i></button>
+            <button type="button" data-action="caught" data-id="${pokemon.id}" aria-label="Mark ${pokemon.name} ${isCaught ? "as not caught" : "as caught"}" aria-pressed="${isCaught}" class="card-action absolute left-12 top-2 z-10 rounded-full bg-white/95 p-2 opacity-0 shadow transition group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 hover:scale-110 focus:opacity-100 ${isCaught ? "text-emerald-600 is-active opacity-100" : "text-slate-500"}"><i class="fa-solid fa-check" aria-hidden="true"></i></button>
+            <span class="absolute right-0 top-0 z-10 rounded-bl-2xl bg-rose-700 px-2.5 py-1.5 font-mono text-xs font-semibold tracking-wide text-white sm:px-3 sm:py-2 sm:text-sm">#${pokemon.id}</span>
+            <a href="./html/detail.html?id=${pokemon.id}" class="block min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-500">
+                <img src="${image || ""}" data-fallback-src="${sprite || ""}" alt="${pokemon.name}" class="h-28 w-full object-contain p-2 transition-transform duration-500 ease-out group-hover:scale-105 sm:h-40 md:h-52" onerror="if (this.dataset.fallbackSrc && this.src !== this.dataset.fallbackSrc) { this.src = this.dataset.fallbackSrc; } else { this.onerror = null; this.style.display = 'none'; }" />
+                <div class="px-2 pb-3 pt-1 sm:px-4 sm:pb-4"><div class="mb-2 flex min-h-5 flex-wrap justify-center gap-1 sm:justify-start">${typeBadges}</div><h2 class="truncate text-center text-sm font-semibold text-slate-900 capitalize sm:text-lg md:text-xl">${pokemon.name}</h2></div>
+            </a>
+        </article>`;
     }).join("");
     if (append) pokemonCardsContainer.insertAdjacentHTML("beforeend", cards);
     else pokemonCardsContainer.innerHTML = cards;
     notFoundMessage.classList.toggle("hidden", details.some(Boolean));
     AOS.refreshHard();
 }
+
+pokemonCardsContainer.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-action]");
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const id = Number(button.dataset.id);
+    const collection = button.dataset.action === "favorite" ? favorites : caughtPokemon;
+    const key = button.dataset.action === "favorite" ? STORAGE_KEYS.favorites : STORAGE_KEYS.caught;
+    if (collection.has(id)) collection.delete(id);
+    else collection.add(id);
+    saveIds(key, collection);
+    const isActive = collection.has(id);
+    button.setAttribute("aria-pressed", String(isActive));
+    if (button.dataset.action === "favorite") {
+        const name = allPokemons.find((pokemon) => pokemon.id === id)?.name || "Pokémon";
+        button.setAttribute("aria-label", `${isActive ? "Remove" : "Add"} ${name} ${isActive ? "from" : "to"} favourites`);
+        button.querySelector("i").className = `fa-${isActive ? "solid" : "regular"} fa-star`;
+        button.classList.toggle("is-active", isActive);
+        button.classList.toggle("opacity-100", isActive);
+    } else {
+        const name = allPokemons.find((pokemon) => pokemon.id === id)?.name || "Pokémon";
+        button.setAttribute("aria-label", `Mark ${name} ${isActive ? "as not caught" : "as caught"}`);
+        button.classList.toggle("is-active", isActive);
+        button.classList.toggle("opacity-100", isActive);
+        button.classList.toggle("text-emerald-600", isActive);
+        button.classList.toggle("text-slate-500", !isActive);
+    }
+});
 
 function handleSearch() {
     applyFilters();

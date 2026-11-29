@@ -14,12 +14,11 @@
         integrity='sha512-QeR2VH+lsBE5LSAe1Q5EnTBbe7XTBubt8dG93Y7gidSgdMCr8nVqKcfKAMyN96SV8KDbZVTDXChatu5G2KQGzg=='
         crossorigin='anonymous' referrerpolicy='no-referrer'>
 
-    <!-- aos.js link -->
+    <!-- aos.css link -->
     <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
 
     <!-- tailwind link -->
     <link rel="stylesheet" href="./src/output.css">
-
 </head>
 
 <body class="min-h-screen bg-[#f4f1e8] bg-fixed text-slate-800">
@@ -47,28 +46,29 @@
                                 <circle cx="50" cy="50" r="9" fill="#FFFFFF" />
                                 <circle cx="50" cy="50" r="6" fill="#FFFFFF" stroke="#DCDCDC" stroke-width="1" />
                             </svg>
-                            <a href="#" class="flex items-center">
+                            <a href="./index.html#pokemonCardsContainer" class="flex items-center">
                                 Pokemons
                             </a>
                         </li>
                         <li
                             class="flex items-center p-1 text-sm gap-x-2 text-slate-600 transition-all duration- hover:text-red-700 hover:-translate-y-1">
                             <i class="fa-solid fa-magnifying-glass"></i>
-                            <a href="#" class="flex items-center">
+                            <a href="./index.html#Search" class="flex items-center">
                                 Search
                             </a>
                         </li>
                         <li
                             class="flex items-center p-1 text-sm gap-x-2 text-slate-600 transition-all duration-300 hover:text-red-700 hover:-translate-y-1">
-                            <i class="fa-solid fa-scale-balanced"></i> <a href="#" class="flex items-center">
+                            <i class="fa-solid fa-scale-balanced"></i> <a href="./index.html#pokemonCardsContainer"
+                                class="flex items-center">
                                 Compare
                             </a>
                         </li>
                         <li
                             class="flex items-center p-1 text-sm gap-x-2 text-slate-600 transition-all duration-300 hover:text-red-700 hover:-translate-y-1">
-                            <i class="fa-regular fa-circle-user text-base"></i>
-                            <a href="#" class="flex items-center">
-                                About
+                            <i class="fa-solid fa-star text-amber-400"></i>
+                            <a href="./html/favourites.html" class="flex items-center">
+                                Favourites
                             </a>
                         </li>
                     </ul>
@@ -232,7 +232,8 @@
                 class="hidden min-h-11 rounded-lg bg-red-700 px-6 text-base font-semibold text-white shadow-sm transition hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-300 focus:ring-offset-2">
                 Load more Pokemon
             </button>
-        </div>        <section id="notFoundMessage" role="status" aria-live="polite"
+        </div>
+        <section id="notFoundMessage" role="status" aria-live="polite"
             class="hidden my-10 mx-auto w-full max-w-xl rounded-3xl border border-slate-200/80 bg-white px-6 py-12 text-center shadow-sm sm:px-12">
             <div
                 class="relative mx-auto mb-6 flex h-44 w-44 items-center justify-center rounded-full bg-linear-to-b from-amber-50 to-orange-100/80 ring-8 ring-orange-50/50 sm:h-48 sm:w-48">
@@ -264,7 +265,7 @@
 <!-- aos.js link -->
 <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
 
-<!-- script.js -->
+<!-- script -->
 <script src="./js/script.js"></script>
 
 </html>
