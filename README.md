@@ -1,22 +1,46 @@
-# ⚡ Pokédex
+# Pokédex
 
-A simple and interactive Pokédex web application powered by [PokéAPI](https://pokeapi.co). Built as a front-end portfolio project to practice the JavaScript Fetch API and responsive UI design.
+A responsive Pokédex built with HTML, Tailwind CSS, and JavaScript. It uses PokéAPI for Pokémon data.
 
-## Live Demo
-- **Live Site:** View Pokédex Live at [Pokedex](https://falah-khan.github.io/Pokedex/)
+## Live site
+
+[Open the Pokédex](https://falah-khan.github.io/Pokedex/)
 
 ## Features
-- Search Pokémon by name or ID.
-- Filter Pokémon by type and sort by Pokédex number.
-- View Pokémon sprites, types, and details.
-- Responsive user interface for mobile and desktop.
-- Dynamic data fetching using the RESTful PokéAPI.
 
-## Technologies
-- HTML5
-- Tailwind CSS
-- JavaScript
-- PokéAPI
+- Search by Pokémon name or Pokédex number, with suggestions
+- Filter by type and sort by name or number
+- Browse Pokémon details, evolution chains, weaknesses, and resistances
+- Compare Pokémon stats
+- Save favourites and caught Pokémon in browser storage
+- Responsive layout for desktop and mobile
 
-## Disclaimer
-This is an **unofficial, non-commercial fan project** created strictly for educational and portfolio purposes. Pokémon and Pokémon character names are trademarks of Nintendo, Creatures Inc., and GAME FREAK inc. All Pokémon data and sprites are provided by [PokéAPI](https://pokeapi.co).
+## Tech stack
+
+- HTML
+- Tailwind CSS 4
+- Vanilla JavaScript
+- [PokéAPI](https://pokeapi.co)
+
+## Run locally
+
+Install dependencies and build the committed stylesheet:
+
+```sh
+npm install
+npm run build
+```
+
+Open `index.html` in a local web server. For automatic CSS rebuilds while editing, run `npm run watch`.
+
+## Project structure
+
+- `index.html` and `html/`: page markup
+- `js/`: page scripts and shared utilities
+- `src/input.css`: Tailwind source
+- `src/output.css`: generated stylesheet served by the site
+- `images/`: local logo and favicon assets
+
+## Data and trademarks
+
+This is an unofficial, non-commercial fan project for learning and portfolio use. Pokémon and related names are trademarks of their respective owners. Pokémon data and sprites are provided by [PokéAPI](https://pokeapi.co).

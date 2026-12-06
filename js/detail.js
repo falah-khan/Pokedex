@@ -1,4 +1,4 @@
-﻿const MAX_POKEMON_ID = 1025;
+const MAX_POKEMON_ID = 1025;
 const MAX_POKEMON_API_ID = 20000;
 const STAT_LABELS = {
     hp: "HP",
@@ -8,27 +8,39 @@ const STAT_LABELS = {
     "special-defense": "Special Def",
     speed: "Speed"
 };
-const TYPE_COLORS = {
-    normal: "#9ca3af", fire: "#ef4444", water: "#3b82f6", electric: "#eab308",
-    grass: "#16a34a", ice: "#06b6d4", fighting: "#ea580c", poison: "#9333ea",
-    ground: "#d97706", flying: "#38bdf8", psychic: "#ec4899", bug: "#65a30d",
-    rock: "#78716c", ghost: "#7c3aed", dragon: "#4f46e5", dark: "#475569",
-    steel: "#64748b", fairy: "#d946ef"
-};
-
-const byId = (id) => document.getElementById(id);
+const {
+    storageKeys,
+    readSavedIds,
+    saveIds,
+    typeAccentClasses: TYPE_ACCENTS,
+    typeBadgeColors: TYPE_BADGE_COLORS,
+    typeProgressClasses: TYPE_PROGRESS_CLASSES,
+    byId
+} = PokedexUtils;
+const PROGRESS_BASE_CLASSES = "h-2 w-full appearance-none overflow-hidden rounded-full bg-slate-100 [&::-webkit-progress-bar]:rounded-full [&::-webkit-progress-bar]:bg-slate-100 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:transition-all [&::-webkit-progress-value]:duration-300 [&::-moz-progress-bar]:rounded-full";
 const state = byId("detailState");
 const card = byId("pokemonDetail");
 let activeRequest = 0;
 let activePokemonId = null;
-function getSavedIds(key) {
-    try {
-        const value = JSON.parse(localStorage.getItem(key) || "[]");
-        return new Set(Array.isArray(value) ? value.filter((id) => Number.isSafeInteger(id) && id > 0) : []);
-    } catch { return new Set(); }
+let hasLoadedCard = false;
+const pokemonCache = new Map();
+const favorites = readSavedIds(storageKeys.favorites);
+const caughtPokemon = readSavedIds(storageKeys.caught);
+
+function fetchJson(url) {
+    if (!pokemonCache.has(url)) {
+        const request = fetch(url).then((response) => {
+            if (!response.ok) throw new Error(`Request failed: ${url}`);
+            return response.json();
+        }).catch((error) => {
+            pokemonCache.delete(url);
+            throw error;
+        });
+        pokemonCache.set(url, request);
+    }
+    return pokemonCache.get(url);
 }
-const favorites = getSavedIds("pokedex:favorites");
-const caughtPokemon = getSavedIds("pokedex:caught");
+
 function updateProgressButtons(id) {
     const favorite = byId("detailFavorite");
     const caught = byId("detailCaught");
@@ -59,7 +71,8 @@ function showError(message) {
         <p class="mt-3 font-semibold text-slate-800">${message}</p>
         <a href="../index.html" class="mt-5 inline-flex rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2">Back to Pokédex</a>`;
     state.classList.remove("hidden");
-    card.classList.add("hidden");
+    if (hasLoadedCard) card.classList.remove("opacity-50", "pointer-events-none");
+    else card.classList.add("hidden");
 }
 
 async function loadPokemon(id, updateHistory = false) {
@@ -68,22 +81,19 @@ async function loadPokemon(id, updateHistory = false) {
     state.className = "rounded-2xl bg-white p-8 text-center shadow-sm";
     state.setAttribute("role", "status");
     state.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-2xl text-red-700" aria-hidden="true"></i><p class="mt-3 text-sm text-slate-600">Loading Pokémon</p>';
-    card.classList.add("hidden");
+    if (hasLoadedCard) card.classList.add("opacity-50", "pointer-events-none");
+    else card.classList.add("hidden");
 
     try {
-        const pokemonResponse = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`);
-        if (!pokemonResponse.ok) throw new Error("Pokemon data could not be loaded.");
-        const pokemon = await pokemonResponse.json();
-        const speciesResponse = await fetch(pokemon.species.url);
-        if (!speciesResponse.ok) throw new Error("Pokemon species data could not be loaded.");
-        const species = await speciesResponse.json();
+        const pokemon = await fetchJson(`https://pokeapi.co/api/v2/pokemon/${id}`);
+        const species = await fetchJson(pokemon.species.url);
         if (requestId !== activeRequest) return;
 
         const [previousResult, nextResult, evolutionResult, typeResults] = await Promise.allSettled([
-            pokemon.id > 1 ? fetch(`https://pokeapi.co/api/v2/pokemon/${pokemon.id - 1}`).then((response) => response.ok ? response.json() : null) : null,
-            pokemon.id < MAX_POKEMON_ID ? fetch(`https://pokeapi.co/api/v2/pokemon/${pokemon.id + 1}`).then((response) => response.ok ? response.json() : null) : null,
-            species.evolution_chain?.url ? fetch(species.evolution_chain.url).then((response) => response.ok ? response.json() : null) : null,
-            Promise.all(pokemon.types.map(({ type }) => fetch(type.url).then((response) => response.ok ? response.json() : null)))
+            pokemon.id > 1 ? fetchJson(`https://pokeapi.co/api/v2/pokemon/${pokemon.id - 1}`) : Promise.resolve(null),
+            pokemon.id < MAX_POKEMON_ID ? fetchJson(`https://pokeapi.co/api/v2/pokemon/${pokemon.id + 1}`) : Promise.resolve(null),
+            species.evolution_chain?.url ? fetchJson(species.evolution_chain.url) : null,
+            Promise.all(pokemon.types.map(({ type }) => fetchJson(type.url)))
         ]);
         if (requestId !== activeRequest) return;
         renderPokemon(pokemon, species, {
@@ -94,6 +104,13 @@ async function loadPokemon(id, updateHistory = false) {
         });
         state.classList.add("hidden");
         card.classList.remove("hidden");
+        card.classList.remove("opacity-50", "pointer-events-none");
+        hasLoadedCard = true;
+        const pokemonName = byId("pokemonName");
+        pokemonName.setAttribute("tabindex", "-1");
+        pokemonName.classList.add("focus:outline-none");
+        pokemonName.focus({ preventScroll: true });
+        window.scrollTo({ top: 0, behavior: "smooth" });
         if (updateHistory) history.pushState({ id }, "", `?id=${id}`);
     } catch (error) {
         if (requestId !== activeRequest) return;
@@ -114,16 +131,16 @@ function renderPokemon(pokemon, species, related) {
         || pokemon.sprites.front_default || "";
     byId("pokemonImage").alt = `${name} artwork`;
     const mainType = pokemon.types[0]?.type.name || "normal";
-    const accent = TYPE_COLORS[mainType] || TYPE_COLORS.normal;
-    byId("heroPanel").style.backgroundColor = `${accent}20`;
-    byId("heroPanel").style.setProperty("--type-accent", accent);
-    byId("pokemonName").style.color = accent;
+    const accentClasses = TYPE_ACCENTS[mainType] || TYPE_ACCENTS.normal;
+    const [heroColor, nameColor] = accentClasses.split(" ");
+    const progressClasses = `${PROGRESS_BASE_CLASSES} ${TYPE_PROGRESS_CLASSES[mainType] || TYPE_PROGRESS_CLASSES.normal}`;
+    byId("heroPanel").className = `relative overflow-hidden px-5 pb-7 pt-5 sm:px-10 sm:pb-10 ${heroColor}`;
+    byId("pokemonName").className = `text-3xl font-black capitalize tracking-tight sm:text-5xl ${nameColor}`;
 
     const typeBadges = byId("typeBadges");
     typeBadges.replaceChildren(...pokemon.types.map(({ type }) => {
         const badge = document.createElement("span");
-        badge.className = "rounded-full px-3 py-1 text-xs font-bold capitalize text-white shadow-sm";
-        badge.style.backgroundColor = TYPE_COLORS[type.name] || TYPE_COLORS.normal;
+        badge.className = `rounded-full px-3 py-1 text-xs font-bold capitalize text-white shadow-sm ${TYPE_BADGE_COLORS[type.name] || TYPE_BADGE_COLORS.normal}`;
         badge.textContent = type.name;
         return badge;
     }));
@@ -156,21 +173,30 @@ function renderPokemon(pokemon, species, related) {
         const value = document.createElement("span");
         value.className = "text-right font-mono text-xs font-semibold text-slate-700";
         value.textContent = String(base_stat).padStart(3, "0");
-        const track = document.createElement("div");
-        track.className = "h-2 overflow-hidden rounded-full bg-slate-100";
-        const bar = document.createElement("div");
-        bar.className = "h-full rounded-full transition-[width]";
-        bar.style.width = `${Math.min(base_stat / 255 * 100, 100)}%`;
-        bar.style.backgroundColor = accent;
-        track.setAttribute("role", "progressbar");
+        const track = document.createElement("progress");
+        track.className = progressClasses;
+        track.max = 255;
+        track.value = Math.min(base_stat, 255);
         track.setAttribute("aria-label", `${STAT_LABELS[stat.name] || stat.name}: ${base_stat}`);
-        track.setAttribute("aria-valuemin", "0");
-        track.setAttribute("aria-valuemax", "255");
-        track.setAttribute("aria-valuenow", String(base_stat));
-        track.append(bar);
         row.append(label, value, track);
         return row;
     }));
+    const totalStats = pokemon.stats.reduce((total, { base_stat }) => total + base_stat, 0);
+    const totalRow = document.createElement("div");
+    totalRow.className = "grid grid-cols-[4.5rem_2.5rem_1fr] items-center gap-3 border-t border-slate-100 pt-3";
+    const totalLabel = document.createElement("span");
+    totalLabel.className = "text-xs font-bold text-slate-700";
+    totalLabel.textContent = "Total";
+    const totalValue = document.createElement("span");
+    totalValue.className = "text-right font-mono text-xs font-semibold text-slate-800";
+    totalValue.textContent = String(totalStats).padStart(3, "0");
+    const totalTrack = document.createElement("progress");
+    totalTrack.className = progressClasses;
+    totalTrack.max = 720;
+    totalTrack.value = Math.min(totalStats, 720);
+    totalTrack.setAttribute("aria-label", `Total base stats: ${totalStats}`);
+    totalRow.append(totalLabel, totalValue, totalTrack);
+    stats.append(totalRow);
 
     const previous = byId("previousPokemon");
     const next = byId("nextPokemon");
@@ -180,19 +206,19 @@ function renderPokemon(pokemon, species, related) {
     next.classList.toggle("invisible", id >= MAX_POKEMON_ID);
     setNeighbor(previous, related.previous);
     setNeighbor(next, related.next);
-    renderEvolutionChain(related.evolution?.chain, id, accent);
+    renderEvolutionChain(related.evolution?.chain, id);
 }
 
 byId("detailFavorite").addEventListener("click", () => {
     if (favorites.has(activePokemonId)) favorites.delete(activePokemonId);
     else favorites.add(activePokemonId);
-    try { localStorage.setItem("pokedex:favorites", JSON.stringify([...favorites])); } catch (error) { console.warn("Pokédex progress could not be saved.", error); }
+    saveIds(storageKeys.favorites, favorites);
     updateProgressButtons(activePokemonId);
 });
 byId("detailCaught").addEventListener("click", () => {
     if (caughtPokemon.has(activePokemonId)) caughtPokemon.delete(activePokemonId);
     else caughtPokemon.add(activePokemonId);
-    try { localStorage.setItem("pokedex:caught", JSON.stringify([...caughtPokemon])); } catch (error) { console.warn("Pokédex progress could not be saved.", error); }
+    saveIds(storageKeys.caught, caughtPokemon);
     updateProgressButtons(activePokemonId);
 });
 
@@ -228,8 +254,7 @@ function renderWeaknesses(typeData) {
         }
         container.replaceChildren(...matchups.map(([type, multiplier]) => {
             const badge = document.createElement("span");
-            badge.className = "rounded-full px-3 py-1.5 text-xs font-bold capitalize text-white";
-            badge.style.backgroundColor = TYPE_COLORS[type] || TYPE_COLORS.normal;
+            badge.className = `rounded-full px-3 py-1.5 text-xs font-bold capitalize text-white ${TYPE_BADGE_COLORS[type] || TYPE_BADGE_COLORS.normal}`;
             badge.textContent = `${formatName(type)} · ${multiplier}×`;
             badge.setAttribute("aria-label", `${formatName(type)}: ${multiplier} times damage`);
             return badge;
@@ -246,7 +271,7 @@ function setNeighbor(link, pokemon) {
     link.setAttribute("aria-label", pokemon ? `${side === "previous" ? "Previous" : "Next"}: ${formatName(pokemon.name)}, Pokédex number ${pokemon.id}` : `${side} Pokémon`);
 }
 
-function renderEvolutionChain(chain, currentId, accent) {
+function renderEvolutionChain(chain, currentId) {
     const container = byId("evolutionChain");
     container.replaceChildren();
     if (!chain) {
@@ -254,11 +279,11 @@ function renderEvolutionChain(chain, currentId, accent) {
         return;
     }
     byId("evolutionSection").classList.remove("hidden");
-    container.append(createEvolutionNode(chain, currentId, accent));
+    container.append(createEvolutionNode(chain, currentId));
     container.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" });
 }
 
-function createEvolutionNode(node, currentId, accent) {
+function createEvolutionNode(node, currentId) {
     const speciesUrl = node.species.url;
     const pokemonId = Number(speciesUrl.split("/").filter(Boolean).at(-1));
     const name = node.species.name;
@@ -268,9 +293,7 @@ function createEvolutionNode(node, currentId, accent) {
     const link = document.createElement("a");
     link.href = `?id=${pokemonId}`;
     link.dataset.pokemonId = String(pokemonId);
-    link.className = "flex w-28 flex-col items-center rounded-2xl border  p-3 text-center transition hover:-translate-y-1 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-red-300 sm:w-32";
-    link.style.borderColor = pokemonId === currentId ? accent : "#e2e8f0";
-    link.style.backgroundColor = pokemonId === currentId ? `${accent}12` : "white";
+    link.className = `flex w-28 flex-col items-center rounded-2xl border p-3 text-center transition hover:-translate-y-1 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-red-300 sm:w-32 ${pokemonId === currentId ? "border-red-300 bg-red-50" : "border-slate-200 bg-white"}`;
     link.setAttribute("aria-current", pokemonId === currentId ? "page" : "false");
 
     const image = document.createElement("img");
@@ -299,7 +322,7 @@ function createEvolutionNode(node, currentId, accent) {
             const rightArrow = document.createElement("i");
             rightArrow.className = "evolution-arrow-right fa-solid fa-arrow-right mb-2 text-slate-300 sm:mb-0 sm:mr-2 sm:self-center";
             rightArrow.setAttribute("aria-hidden", "true");
-            branch.append(downArrow, rightArrow, createEvolutionNode(child, currentId, accent));
+            branch.append(downArrow, rightArrow, createEvolutionNode(child, currentId));
             children.append(branch);
         });
         wrapper.append(children);

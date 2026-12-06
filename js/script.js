@@ -1,12 +1,4 @@
-﻿select("#favIcon").href = "https://assets.pokemon.com/static2/_ui/img/favicon.ico";
-
-function select(selector) {
-    return document.querySelector(selector);
-}
-
-function selectall(selector) {
-    return document.querySelectorAll(selector);
-}
+const { select, selectAll: selectall, storageKeys: STORAGE_KEYS, readSavedIds, saveIds, typeBadgeColors: typeColors } = PokedexUtils;
 
 const pokemonCardsContainer = select("#pokemonCardsContainer");
 const loadMoreButton = select("#loadMoreButton");
@@ -21,28 +13,11 @@ const sortPokemonsOptions = select("#sortPokemonsOptions");
 const notFoundMessage = select("#notFoundMessage");
 const menuButton = select("#menuIcon");
 const navLinks = select("#navLinks");
-const STORAGE_KEYS = { favorites: "pokedex:favorites", caught: "pokedex:caught" };
-function readSavedIds(key) {
-    try {
-        const value = JSON.parse(localStorage.getItem(key) || "[]");
-        return new Set(Array.isArray(value) ? value.filter((id) => Number.isSafeInteger(id) && id > 0) : []);
-    } catch { return new Set(); }
-}
 const favorites = readSavedIds(STORAGE_KEYS.favorites);
 const caughtPokemon = readSavedIds(STORAGE_KEYS.caught);
-function saveIds(key, ids) {
-    try { localStorage.setItem(key, JSON.stringify([...ids])); }
-    catch (error) { console.warn("Pokédex progress could not be saved.", error); }
-}
-const typeColors = {
-    normal: "bg-stone-400", fire: "bg-red-500", water: "bg-blue-500",
-    electric: "bg-yellow-400", grass: "bg-green-600", ice: "bg-cyan-400",
-    fighting: "bg-orange-600", poison: "bg-purple-500", ground: "bg-amber-600",
-    flying: "bg-sky-400", psychic: "bg-pink-500", bug: "bg-lime-600",
-    rock: "bg-stone-600", ghost: "bg-violet-600", dragon: "bg-indigo-600",
-    dark: "bg-slate-700", steel: "bg-slate-400", fairy: "bg-fuchsia-400"
-};
+
 let allPokemons = [];
+const detailCache = new Map();
 let searchRequest = 0;
 let activeSuggestionIndex = -1;
 let pokemonTypesLoaded = false;
@@ -50,6 +25,11 @@ let selectedType = "";
 let selectedSort = "number";
 const pokemonPageSize = 8;
 let visiblePokemonCount = pokemonPageSize;
+
+function normalizeTerm(value) {
+    const term = value.trim().toLowerCase().replace(/^#\s*/, "");
+    return /^\d+$/.test(term) ? term.replace(/^0+(?=\d)/, "") : term;
+}
 
 function closeSuggestions() {
     suggestionsList.classList.add("hidden");
@@ -60,7 +40,7 @@ function closeSuggestions() {
 }
 
 function updateSuggestions() {
-    const term = searchInput.value.trim().toLowerCase().replace(/^#\s*/, "");
+    const term = normalizeTerm(searchInput.value);
     if (!term || !allPokemons.length) {
         closeSuggestions();
         return;
@@ -109,33 +89,10 @@ async function loadPokemonIndex() {
         allPokemons = data.results.map((pokemon) => {
             const id = Number(pokemon.url.split("/").filter(Boolean).at(-1));
             return { name: pokemon.name, id, types: [] };
-        });
-
-        try {
-            const typeResponse = await fetch("https://pokeapi.co/api/v2/type?limit=100");
-            if (typeResponse.ok) {
-                const typeData = await typeResponse.json();
-                const typeResults = await Promise.all(typeData.results.map(async ({ name, url }) => {
-                    const response = await fetch(url);
-                    if (!response.ok) return null;
-                    const typeDetails = await response.json();
-                    return { name, pokemon: typeDetails.pokemon.map(({ pokemon }) => pokemon.name) };
-                }));
-                const typesByName = new Map();
-                typeResults.filter(Boolean).forEach(({ name, pokemon }) => {
-                    pokemon.forEach((pokemonName) => {
-                        if (!typesByName.has(pokemonName)) typesByName.set(pokemonName, []);
-                        typesByName.get(pokemonName).push(name);
-                    });
-                });
-                allPokemons.forEach((pokemon) => { pokemon.types = typesByName.get(pokemon.name) || []; });
-                pokemonTypesLoaded = true;
-            }
-        } catch (error) {
-            console.error("Could not load Pokémon types", error);
-        }
+        }).filter((pokemon) => pokemon.id < 10000);
 
         applyFilters();
+        loadTypes();
     } catch (error) {
         console.error(error);
         notFoundMessage.classList.add("hidden");
@@ -147,9 +104,48 @@ async function loadPokemonIndex() {
                 <span class="mb-3 inline-flex rounded-full bg-red-50 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-red-700 ring-1 ring-inset ring-red-600/20">Connection problem</span>
                 <h2 class="mb-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Pokémon couldn't be loaded</h2>
                 <p class="mx-auto mb-6 max-w-md text-sm leading-relaxed text-slate-600 sm:text-base">We couldn't reach the Pokemon right now. Check your connection and try again.</p>
-                <button type="button" class="rounded-lg bg-red-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2" onclick="loadPokemonIndex()">Try again</button>
+                <button type="button" class="rounded-lg bg-red-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2" data-action="retry-load">Try again</button>
             </div>`;
     }
+}
+
+async function loadTypes() {
+    try {
+        const typeResponse = await fetch("https://pokeapi.co/api/v2/type?limit=100");
+        if (!typeResponse.ok) throw new Error("Could not load Pokémon types");
+        const typeData = await typeResponse.json();
+        const typeResults = await Promise.all(typeData.results.map(async ({ name, url }) => {
+            const response = await fetch(url);
+            if (!response.ok) return null;
+            const typeDetails = await response.json();
+            return { name, pokemon: typeDetails.pokemon.map(({ pokemon }) => pokemon.name) };
+        }));
+        const typesByName = new Map();
+        typeResults.filter(Boolean).forEach(({ name, pokemon }) => {
+            pokemon.forEach((pokemonName) => {
+                if (!typesByName.has(pokemonName)) typesByName.set(pokemonName, []);
+                typesByName.get(pokemonName).push(name);
+            });
+        });
+        allPokemons.forEach((pokemon) => { pokemon.types = typesByName.get(pokemon.name) || []; });
+        pokemonTypesLoaded = true;
+        if (selectedType) applyFilters();
+    } catch (error) {
+        console.error("Could not load Pokémon types", error);
+    }
+}
+
+function getPokemonDetails(id) {
+    if (!detailCache.has(id)) {
+        detailCache.set(id, fetch(`https://pokeapi.co/api/v2/pokemon/${id}`).then((response) => {
+            if (!response.ok) throw new Error(`Could not fetch Pokemon ${id}`);
+            return response.json();
+        }).catch((error) => {
+            detailCache.delete(id);
+            throw error;
+        }));
+    }
+    return detailCache.get(id);
 }
 
 async function displayPokemons(pokemons, append = false) {
@@ -160,9 +156,7 @@ async function displayPokemons(pokemons, append = false) {
 
     const details = await Promise.all(pokemons.map(async (pokemon) => {
         try {
-            const response = await fetch(`https://pokeapi.co/api/v2/pokemon/${pokemon.id}`);
-            if (!response.ok) throw new Error(`Could not fetch Pokemon ${pokemon.id}`);
-            return await response.json();
+            return await getPokemonDetails(pokemon.id);
         } catch (error) {
             console.error(error);
             return null;
@@ -175,17 +169,17 @@ async function displayPokemons(pokemons, append = false) {
         const sprite = pokemon.sprites.front_default;
         const image = artwork || sprite;
         const typeBadges = pokemon.types.map(({ type }) => `
-            <span class="rounded-xl px-2 py-1 text-[0.55rem] md:text-xs font-semibold capitalize text-white ${typeColors[type.name] || "bg-slate-500"}">${type.name}</span>
+            <span class="rounded-xl px-2 py-1 text-[0.65rem] md:text-xs font-semibold capitalize text-white ${typeColors[type.name] || "bg-slate-500"}">${type.name}</span>
         `).join("");
         const isFavorite = favorites.has(pokemon.id);
         const isCaught = caughtPokemon.has(pokemon.id);
         return `
-        <article data-aos="fade-up" class="pokemon-card group relative min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white transition-all! duration-300! hover:-translate-y-1 hover:border-red-200 hover:shadow-lg">
+        <article class="pokemon-card group relative min-w-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white transition-all! duration-300! hover:-translate-y-1 hover:border-red-200 hover:shadow-lg">
             <button type="button" data-action="favorite" data-id="${pokemon.id}" aria-label="${isFavorite ? "Remove" : "Add"} ${pokemon.name} ${isFavorite ? "from" : "to"} favourites" aria-pressed="${isFavorite}" class="card-action absolute left-2 top-2 z-10 rounded-full bg-white/95 p-2 text-amber-500 opacity-0 shadow transition group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 hover:scale-110 focus:opacity-100 ${isFavorite ? "is-active opacity-100" : ""}"><i class="fa-${isFavorite ? "solid" : "regular"} fa-star" aria-hidden="true"></i></button>
             <button type="button" data-action="caught" data-id="${pokemon.id}" aria-label="Mark ${pokemon.name} ${isCaught ? "as not caught" : "as caught"}" aria-pressed="${isCaught}" class="card-action absolute left-12 top-2 z-10 rounded-full bg-white/95 p-2 opacity-0 shadow transition group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 hover:scale-110 focus:opacity-100 ${isCaught ? "text-emerald-600 is-active opacity-100" : "text-slate-500"}"><i class="fa-solid fa-check" aria-hidden="true"></i></button>
             <span class="absolute right-0 top-0 z-10 rounded-bl-2xl bg-rose-700 px-2.5 py-1.5 font-mono text-xs font-semibold tracking-wide text-white sm:px-3 sm:py-2 sm:text-sm">#${pokemon.id}</span>
             <a href="./html/detail.html?id=${pokemon.id}" class="block min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-500">
-                <img src="${image || ""}" data-fallback-src="${sprite || ""}" alt="${pokemon.name}" class="h-28 w-full object-contain p-2 transition-transform duration-500 ease-out group-hover:scale-105 sm:h-40 md:h-52" onerror="if (this.dataset.fallbackSrc && this.src !== this.dataset.fallbackSrc) { this.src = this.dataset.fallbackSrc; } else { this.onerror = null; this.style.display = 'none'; }" />
+                <img src="${image || ""}" data-fallback-src="${sprite || ""}" alt="${pokemon.name}" class="h-28 w-full object-contain p-2 transition-transform duration-500 ease-out group-hover:scale-105 sm:h-40 md:h-52" />
                 <div class="px-2 pb-3 pt-1 sm:px-4 sm:pb-4"><div class="mb-2 flex min-h-5 flex-wrap justify-center gap-1 sm:justify-start">${typeBadges}</div><h2 class="truncate text-center text-sm font-semibold text-slate-900 capitalize sm:text-lg md:text-xl">${pokemon.name}</h2></div>
             </a>
         </article>`;
@@ -193,7 +187,6 @@ async function displayPokemons(pokemons, append = false) {
     if (append) pokemonCardsContainer.insertAdjacentHTML("beforeend", cards);
     else pokemonCardsContainer.innerHTML = cards;
     notFoundMessage.classList.toggle("hidden", details.some(Boolean));
-    AOS.refreshHard();
 }
 
 pokemonCardsContainer.addEventListener("click", (event) => {
@@ -225,16 +218,17 @@ pokemonCardsContainer.addEventListener("click", (event) => {
     }
 });
 
+pokemonCardsContainer.addEventListener("click", (event) => {
+    if (event.target.closest('[data-action="retry-load"]')) loadPokemonIndex();
+});
+
 function handleSearch() {
     applyFilters();
 }
 
-function applyFilters(resetVisibleCount = true) {
-    if (!allPokemons.length) return;
-    if (resetVisibleCount) visiblePokemonCount = pokemonPageSize;
-
-    const searchTerm = searchInput.value.trim().toLowerCase().replace(/^#\s*/, "");
-    let matches = allPokemons.filter((pokemon) => {
+function getMatches() {
+    const searchTerm = normalizeTerm(searchInput.value);
+    const matches = allPokemons.filter((pokemon) => {
         const matchesSearch = !searchTerm || pokemon.name.startsWith(searchTerm) || String(pokemon.id).startsWith(searchTerm);
         const matchesType = !selectedType || !pokemonTypesLoaded || pokemon.types.includes(selectedType);
         return matchesSearch && matchesType;
@@ -244,6 +238,18 @@ function applyFilters(resetVisibleCount = true) {
         if (selectedSort === "name-desc") return b.name.localeCompare(a.name);
         return selectedSort === "number-desc" ? b.id - a.id : a.id - b.id;
     });
+    return matches;
+}
+
+function applyFilters(resetVisibleCount = true) {
+    if (!allPokemons.length) return;
+    if (resetVisibleCount) {
+        visiblePokemonCount = pokemonPageSize;
+        loadMoreButton.disabled = false;
+        loadMoreButton.textContent = "Load more Pokemon";
+    }
+
+    const matches = getMatches();
 
     const visibleMatches = matches.slice(0, visiblePokemonCount);
     loadMoreButton.classList.toggle("hidden", visibleMatches.length >= matches.length || matches.length === 0);
@@ -254,29 +260,23 @@ loadMoreButton.addEventListener("click", async () => {
     const previousCount = visiblePokemonCount;
     visiblePokemonCount += pokemonPageSize;
 
-    const searchTerm = searchInput.value.trim().toLowerCase().replace(/^#\s*/, "");
-    let matches = allPokemons.filter((pokemon) => {
-        const matchesSearch = !searchTerm || pokemon.name.startsWith(searchTerm) || String(pokemon.id).startsWith(searchTerm);
-        const matchesType = !selectedType || !pokemonTypesLoaded || pokemon.types.includes(selectedType);
-        return matchesSearch && matchesType;
-    });
-    matches.sort((a, b) => {
-        if (selectedSort === "name") return a.name.localeCompare(b.name);
-        if (selectedSort === "name-desc") return b.name.localeCompare(a.name);
-        return selectedSort === "number-desc" ? b.id - a.id : a.id - b.id;
-    });
+    const matches = getMatches();
     const nextBatch = matches.slice(previousCount, visiblePokemonCount);
     loadMoreButton.disabled = true;
     loadMoreButton.textContent = "Loading...";
     await displayPokemons(nextBatch, true);
     loadMoreButton.disabled = false;
     loadMoreButton.textContent = "Load more Pokemon";
-    loadMoreButton.classList.toggle("hidden", visiblePokemonCount >= matches.length);
+    loadMoreButton.classList.toggle("hidden", visiblePokemonCount >= getMatches().length);
 });
+let searchDebounceTimer;
 searchInput.addEventListener("input", () => {
     clearSearchButton.classList.toggle("hidden", searchInput.value.length === 0);
-    updateSuggestions();
-    handleSearch();
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => {
+        updateSuggestions();
+        handleSearch();
+    }, 250);
 });
 clearSearchButton.addEventListener("click", () => {
     searchInput.value = "";
@@ -395,9 +395,14 @@ function setMenuOpen(open) {
     navLinks.classList.toggle("opacity-100", open);
     menuButton.setAttribute("aria-expanded", String(open));
     menuButton.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    navLinks.inert = window.matchMedia("(max-width: 47.999rem)").matches && !open;
     select("#menuIcon i").classList.toggle("fa-bars", !open);
     select("#menuIcon i").classList.toggle("fa-xmark", open);
 }
+
+const mobileNavigation = window.matchMedia("(max-width: 47.999rem)");
+mobileNavigation.addEventListener("change", () => setMenuOpen(false));
+setMenuOpen(false);
 
 menuButton.addEventListener("click", () => {
     setMenuOpen(menuButton.getAttribute("aria-expanded") !== "true");
@@ -421,11 +426,3 @@ selectall("#navLinks li").forEach((link) => {
         if (anchor) window.location.assign(anchor.href);
     });
 });
-AOS.init({
-    duration: 700,   // Animation length in milliseconds (1000ms = 1s)
-    offset: 120,      // Distance (in px) from trigger point before animation starts
-    easing: 'ease-in-out', // Smoothness curve of the animation
-    once: true,       // Whether animation happens only once (true) or every time you scroll up/down (false)
-    mirror: false,    // Whether elements animate out while scrolling past them
-    delay: 0,         // Delay before animation starts (in ms)
-  });

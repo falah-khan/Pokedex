@@ -4,7 +4,9 @@ const inputTwo = document.getElementById("pokemonTwo");
 const message = document.getElementById("compareMessage");
 const comparison = document.getElementById("comparison");
 const labels = { hp: "HP", attack: "Attack", defense: "Defense", "special-attack": "Special Attack", "special-defense": "Special Defense", speed: "Speed" };
-const colors = { normal: "#9ca3af", fire: "#ef4444", water: "#3b82f6", electric: "#eab308", grass: "#16a34a", ice: "#06b6d4", fighting: "#ea580c", poison: "#9333ea", ground: "#d97706", flying: "#38bdf8", psychic: "#ec4899", bug: "#65a30d", rock: "#78716c", ghost: "#7c3aed", dragon: "#4f46e5", dark: "#475569", steel: "#64748b", fairy: "#d946ef" };
+const PROGRESS_BASE_CLASSES = "h-2 w-full appearance-none overflow-hidden rounded-full bg-slate-100 [&::-webkit-progress-bar]:rounded-full [&::-webkit-progress-bar]:bg-slate-100 [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:transition-all [&::-webkit-progress-value]:duration-300 [&::-moz-progress-bar]:rounded-full";
+const { typeBadgeColors, typeAccentClasses } = PokedexUtils;
+let compareRequest = 0;
 let pokemonIndex = [];
 
 function formatName(name) {
@@ -30,9 +32,14 @@ async function loadIndex() {
 }
 
 function resolvePokemon(value) {
-    const query = value.trim().toLowerCase().replace(/^#/, "");
+    const query = normalizeQuery(value);
     if (!query) return null;
     return pokemonIndex.find(({ name, id }) => name === query || String(id) === query);
+}
+
+function normalizeQuery(value) {
+    const query = value.trim().toLowerCase().replace(/^#\s*/, "");
+    return /^\d+$/.test(query) ? query.replace(/^0+(?=\d)/, "") : query;
 }
 
 function setupAutocomplete(input, list) {
@@ -43,7 +50,7 @@ function setupAutocomplete(input, list) {
         activeIndex = -1;
     }
     function render() {
-        const query = input.value.trim().toLowerCase().replace(/^#/, "");
+        const query = normalizeQuery(input.value);
         const matches = query ? pokemonIndex.filter(({ name, id }) => name.startsWith(query) || String(id).startsWith(query)).slice(0, 10) : [];
         if (!matches.length) { close(); return; }
         list.innerHTML = matches.map(({ name, id }, index) => `<li id="${list.id}-option-${index}" role="option" aria-selected="${index === activeIndex}" data-name="${name}" class="cursor-pointer px-3 py-2 text-sm capitalize text-slate-700 hover:bg-slate-100 ${index === activeIndex ? "bg-slate-100" : ""}">${name}<span class="float-right text-xs text-slate-400">#${id}</span></li>`).join("");
@@ -75,11 +82,17 @@ function setupAutocomplete(input, list) {
 
 function renderPokemonCard(pokemon, target) {
     const artwork = pokemon.sprites.other?.["official-artwork"]?.front_default || pokemon.sprites.front_default || "";
-    const accent = colors[pokemon.types[0]?.type.name] || colors.normal;
+    const type = pokemon.types[0]?.type.name || "normal";
+    const accentClasses = typeAccentClasses[type] || typeAccentClasses.normal;
+    const nameColor = accentClasses.split(" ")[1];
+    const badges = pokemon.types.map(({ type: pokemonType }) => `
+        <span class="rounded-full px-3 py-1 text-xs font-bold capitalize text-white ${typeBadgeColors[pokemonType.name] || typeBadgeColors.normal}">${pokemonType.name}</span>
+    `).join("");
     target.innerHTML = `<a href="detail.html?id=${pokemon.id}" class="inline-block rounded-full bg-white px-3 py-1 font-mono text-xs font-bold text-slate-600 hover:text-red-700">#${String(pokemon.id).padStart(3, "0")} · View details</a>
-        <img src="${artwork}" alt="${formatName(pokemon.name)}" class="mx-auto h-40 w-full object-contain sm:h-48" onerror="this.style.visibility='hidden'">
-        <h3 class="text-2xl font-black capitalize" style="color:${accent}">${formatName(pokemon.name)}</h3>
-        <div class="mt-3 flex justify-center gap-2">${pokemon.types.map(({ type }) => `<span class="rounded-full px-3 py-1 text-xs font-bold capitalize text-white" style="background:${colors[type.name] || colors.normal}">${type.name}</span>`).join("")}</div>`;
+        <img src="${artwork}" alt="${formatName(pokemon.name)}" class="mx-auto h-40 w-full object-contain sm:h-48">
+        <h3 class="mt-2 text-2xl font-black capitalize ${nameColor}">${formatName(pokemon.name)}</h3>
+        <div class="mt-3 flex flex-wrap justify-center gap-2">${badges}</div>`;
+    target.querySelector("img").addEventListener("error", (event) => event.currentTarget.classList.add("invisible"), { once: true });
 }
 
 function renderStats(one, two) {
@@ -99,18 +112,17 @@ function renderStats(one, two) {
     document.getElementById("statComparison").innerHTML = Object.keys(labels).map((key) => {
         const a = statsOne[key] || 0;
         const b = statsTwo[key] || 0;
-        const aWidth = Math.min(100, a / 255 * 100);
-        const bWidth = Math.min(100, b / 255 * 100);
         return `<div class="rounded-xl border border-slate-100 bg-white p-3 sm:p-4">
             <div class="mb-3 flex items-center justify-between text-sm font-bold"><span class="text-red-700">${a}</span><span class="text-slate-700">${labels[key]}</span><span class="text-blue-700">${b}</span></div>
             <div class="grid grid-cols-2 gap-2" aria-label="${labels[key]}: ${formatName(one.name)} ${a}, ${formatName(two.name)} ${b}">
-                <div class="flex h-3 justify-end overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full bg-red-600 transition-all duration-500" style="width:${aWidth}%"></div></div>
-                <div class="flex h-3 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full bg-blue-600 transition-all duration-500" style="width:${bWidth}%"></div></div>
+                <progress class="${PROGRESS_BASE_CLASSES} accent-red-600 [&::-webkit-progress-value]:bg-red-600 [&::-moz-progress-bar]:bg-red-600" max="255" value="${a}" aria-label="${formatName(one.name)} ${labels[key]}: ${a}"></progress>
+                <progress class="${PROGRESS_BASE_CLASSES} accent-blue-600 [&::-webkit-progress-value]:bg-blue-600 [&::-moz-progress-bar]:bg-blue-600" max="255" value="${b}" aria-label="${formatName(two.name)} ${labels[key]}: ${b}"></progress>
             </div></div>`;
     }).join("");
 }
 
 async function compare() {
+    const requestId = ++compareRequest;
     if (!pokemonIndex.length) return;
     const first = resolvePokemon(inputOne.value);
     const second = resolvePokemon(inputTwo.value);
@@ -128,6 +140,7 @@ async function compare() {
         const responses = await Promise.all([fetch(`https://pokeapi.co/api/v2/pokemon/${first.id}`), fetch(`https://pokeapi.co/api/v2/pokemon/${second.id}`)]);
         if (responses.some((response) => !response.ok)) throw new Error("Pokemon data unavailable");
         const [one, two] = await Promise.all(responses.map((response) => response.json()));
+        if (requestId !== compareRequest) return;
         renderPokemonCard(one, document.getElementById("pokemonOneCard"));
         renderPokemonCard(two, document.getElementById("pokemonTwoCard"));
         renderStats(one, two);
@@ -135,6 +148,7 @@ async function compare() {
         message.textContent = "Compare the stats below.";
         history.replaceState(null, "", `?one=${first.id}&two=${second.id}`);
     } catch {
+        if (requestId !== compareRequest) return;
         message.textContent = "Comparison data could not load. Check your connection and try again.";
     }
 }

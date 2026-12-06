@@ -6,27 +6,30 @@ const count = document.getElementById("favoriteCount");
 const caughtCards = document.getElementById("caughtCards");
 const caughtMessage = document.getElementById("caughtMessage");
 const caughtCount = document.getElementById("caughtCount");
-const TYPE_COLORS = {
-    normal: "bg-stone-400", fire: "bg-red-500", water: "bg-blue-500", electric: "bg-yellow-400",
-    grass: "bg-green-600", ice: "bg-cyan-400", fighting: "bg-orange-600", poison: "bg-purple-500",
-    ground: "bg-amber-600", flying: "bg-sky-400", psychic: "bg-pink-500", bug: "bg-lime-600",
-    rock: "bg-stone-600", ghost: "bg-violet-600", dragon: "bg-indigo-600", dark: "bg-slate-700",
-    steel: "bg-slate-400", fairy: "bg-fuchsia-400"
-};
+const emptyFavoriteTitle = messageTitle.textContent;
+const emptyFavoriteText = messageText.textContent;
+const emptyCaughtText = caughtMessage.textContent.trim();
+const { storageKeys, readSavedIds, saveIds, typeBadgeColors: TYPE_COLORS } = PokedexUtils;
+const favorites = readSavedIds(storageKeys.favorites);
+const caughtPokemon = readSavedIds(storageKeys.caught);
 
-function readIds(key) {
-    try {
-        const value = JSON.parse(localStorage.getItem(key) || "[]");
-        return new Set(Array.isArray(value) ? value.filter((id) => Number.isSafeInteger(id) && id > 0) : []);
-    } catch { return new Set(); }
+function updateFavoriteMessage() {
+    if (favorites.size === 0) {
+        messageTitle.textContent = emptyFavoriteTitle;
+        messageText.textContent = emptyFavoriteText;
+        message.classList.remove("hidden");
+    } else {
+        message.classList.add("hidden");
+    }
 }
 
-const favorites = readIds("pokedex:favorites");
-const caughtPokemon = readIds("pokedex:caught");
-
-function saveIds(key, ids) {
-    try { localStorage.setItem(key, JSON.stringify([...ids])); }
-    catch (error) { console.warn("Pokédex progress could not be saved.", error); }
+function updateCaughtMessage() {
+    if (caughtPokemon.size === 0) {
+        caughtMessage.textContent = emptyCaughtText;
+        caughtMessage.classList.remove("hidden");
+    } else {
+        caughtMessage.classList.add("hidden");
+    }
 }
 
 function makeCard(pokemon) {
@@ -43,9 +46,9 @@ function makeCard(pokemon) {
         <button type="button" data-action="caught" aria-label="Mark ${name} ${isCaught ? "as not caught" : "as caught"}" aria-pressed="${isCaught}" class="card-action ${isCaught ? "is-active opacity-100 text-emerald-600" : "text-slate-500 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"} absolute left-12 top-2 z-10 rounded-full bg-white/95 p-2 shadow transition hover:scale-110 focus:opacity-100"><i class="fa-solid fa-check" aria-hidden="true"></i></button>
         <span class="absolute right-0 top-0 z-10 rounded-bl-2xl bg-rose-700 px-2.5 py-1.5 font-mono text-xs font-semibold tracking-wide text-white sm:px-3 sm:py-2 sm:text-sm">#${id}</span>
         <a href="../html/detail.html?id=${id}" class="block min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-500">
-            <img src="${image}" data-fallback-src="${sprite}" alt="${name}" class="h-28 w-full object-contain p-2 transition-transform duration-500 ease-out group-hover:scale-105 sm:h-40 md:h-52" onerror="if (this.dataset.fallbackSrc && this.src !== this.dataset.fallbackSrc) { this.src = this.dataset.fallbackSrc; } else { this.onerror = null; this.style.display = 'none'; }">
+            <img src="${image}" data-fallback-src="${sprite}" alt="${name}" class="h-28 w-full object-contain p-2 transition-transform duration-500 ease-out group-hover:scale-105 sm:h-40 md:h-52">
             <div class="px-2 pb-3 pt-1 sm:px-4 sm:pb-4">
-                <div class="mb-2 flex min-h-5 flex-wrap justify-center gap-1 sm:justify-start">${pokemon.types.map(({ type }) => `<span class="rounded-xl px-2 py-1 text-[0.55rem] font-semibold capitalize text-white md:text-xs ${TYPE_COLORS[type.name] || "bg-slate-500"}">${type.name}</span>`).join("")}</div>
+                <div class="mb-2 flex min-h-5 flex-wrap justify-center gap-1 sm:justify-start">${pokemon.types.map(({ type }) => `<span class="rounded-xl px-2 py-1 text-[0.65rem] font-semibold capitalize text-white md:text-xs ${TYPE_COLORS[type.name] || "bg-slate-500"}">${type.name}</span>`).join("")}</div>
                 <h2 class="truncate text-center text-sm font-semibold capitalize text-slate-900 sm:text-lg md:text-xl">${name}</h2>
             </div>
         </a>`;
@@ -73,9 +76,9 @@ async function renderFavorites() {
     }));
     const loaded = results.filter(Boolean);
     cards.replaceChildren(...loaded.map(makeCard));
-    if (!loaded.length) {
-        messageTitle.textContent = "Favourites couldn't be loaded";
-        messageText.textContent = "Check your connection and try again.";
+    if (loaded.length < ids.length) {
+        messageTitle.textContent = loaded.length ? "Some favourites couldn't be loaded" : "Favourites couldn't be loaded";
+        messageText.textContent = "Check your connection and refresh this page to try again.";
         message.classList.remove("hidden");
     }
 }
@@ -97,7 +100,14 @@ async function renderCaught() {
             return null;
         }
     }));
-    caughtCards.replaceChildren(...results.filter(Boolean).map(makeCard));
+    const loaded = results.filter(Boolean);
+    caughtCards.replaceChildren(...loaded.map(makeCard));
+    if (loaded.length < ids.length) {
+        caughtMessage.textContent = loaded.length
+            ? "Some caught Pokémon couldn't be loaded. Check your connection and refresh this page to try again."
+            : "Caught Pokémon couldn't be loaded. Check your connection and refresh this page to try again.";
+        caughtMessage.classList.remove("hidden");
+    }
 }
 
 cards.addEventListener("click", (event) => {
@@ -107,7 +117,7 @@ cards.addEventListener("click", (event) => {
     const id = Number(button.dataset.id);
     if (button.dataset.action === "favorite") {
         favorites.delete(id);
-        saveIds("pokedex:favorites", favorites);
+        saveIds(storageKeys.favorites, favorites);
         button.closest(".pokemon-card").remove();
         const caughtSibling = caughtCards.querySelector(`[data-pokemon-id="${id}"]`);
         if (caughtSibling) {
@@ -119,15 +129,11 @@ cards.addEventListener("click", (event) => {
             siblingStar.classList.add("opacity-0");
         }
         count.textContent = `${favorites.size} Pokémon`;
-        if (favorites.size === 0) {
-            messageTitle.textContent = "No favourites yet";
-            messageText.textContent = "Star Pokémon from the Pokédex and they will show up here.";
-            message.classList.remove("hidden");
-        }
+        updateFavoriteMessage();
     } else {
         if (caughtPokemon.has(id)) caughtPokemon.delete(id);
         else caughtPokemon.add(id);
-        saveIds("pokedex:caught", caughtPokemon);
+        saveIds(storageKeys.caught, caughtPokemon);
         const isCaught = caughtPokemon.has(id);
         button.setAttribute("aria-pressed", String(isCaught));
         button.setAttribute("aria-label", `Mark ${button.closest(".pokemon-card").querySelector("h2").textContent} ${isCaught ? "as not caught" : "as caught"}`);
@@ -141,7 +147,7 @@ cards.addEventListener("click", (event) => {
         if (isCaught && !existingCaught) caughtCards.append(card.cloneNode(true));
         else if (!isCaught) existingCaught?.remove();
         caughtCount.textContent = `${caughtPokemon.size} Pokémon`;
-        caughtMessage.classList.toggle("hidden", caughtPokemon.size > 0);
+        updateCaughtMessage();
     }
 });
 
@@ -154,7 +160,7 @@ caughtCards.addEventListener("click", (event) => {
     const name = card.querySelector("h2").textContent;
     if (button.dataset.action === "caught") {
         caughtPokemon.delete(id);
-        saveIds("pokedex:caught", caughtPokemon);
+        saveIds(storageKeys.caught, caughtPokemon);
         card.remove();
         const favoriteSibling = cards.querySelector(`[data-pokemon-id="${id}"]`);
         if (favoriteSibling) {
@@ -165,11 +171,11 @@ caughtCards.addEventListener("click", (event) => {
             siblingCaught.classList.add("opacity-0", "text-slate-500");
         }
         caughtCount.textContent = `${caughtPokemon.size} Pokémon`;
-        caughtMessage.classList.toggle("hidden", caughtPokemon.size > 0);
+        updateCaughtMessage();
     } else {
         if (favorites.has(id)) favorites.delete(id);
         else favorites.add(id);
-        saveIds("pokedex:favorites", favorites);
+        saveIds(storageKeys.favorites, favorites);
         const isFavorite = favorites.has(id);
         button.setAttribute("aria-pressed", String(isFavorite));
         button.setAttribute("aria-label", `${isFavorite ? "Remove" : "Add"} ${name} ${isFavorite ? "from" : "to"} favourites`);
@@ -181,7 +187,7 @@ caughtCards.addEventListener("click", (event) => {
         if (isFavorite && !existingFavorite) cards.append(card.cloneNode(true));
         else if (!isFavorite) existingFavorite?.remove();
         count.textContent = `${favorites.size} Pokémon`;
-        message.classList.toggle("hidden", favorites.size > 0);
+        updateFavoriteMessage();
     }
 });
 
