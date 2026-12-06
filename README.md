@@ -2,6 +2,16 @@
 
 A responsive Pokédex built with HTML, Tailwind CSS, and JavaScript. It uses PokéAPI for Pokémon data.
 
+## Screenshots
+
+| Responsive                                            | Compare & Favourite page                                       |
+| ----------------------------------------------------- | -------------------------------------------------------------- |
+| ![Responsiveness](images/pokedex-responsive-1600.png) | ![Compare & Favourite Pages](images/pokedex-features-1600.png) |
+
+| Detailed Card                                     | Search & Filters                                               |
+| ------------------------------------------------- | -------------------------------------------------------------- |
+| ![Detailed Card](images/pokedex-details-1600.png) | ![Compare and favourite pages](images/pokedex-search-1600.png) |
+
 ## Live site
 
 [Open the Pokédex](https://falah-khan.github.io/Pokedex/)
@@ -32,14 +42,6 @@ npm run build
 ```
 
 Open `index.html` in a local web server. For automatic CSS rebuilds while editing, run `npm run watch`.
-
-## Project structure
-
-- `index.html` and `html/`: page markup
-- `js/`: page scripts and shared utilities
-- `src/input.css`: Tailwind source
-- `src/output.css`: generated stylesheet served by the site
-- `images/`: local logo and favicon assets
 
 ## Data and trademarks
 
