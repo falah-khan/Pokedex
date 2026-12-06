@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#b91c1c">
+    <title>Compare Pokémon | Pokédex</title>
+    <link rel="shortcut icon" href="https://assets.pokemon.com/static2/_ui/img/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="../src/output.css">
+</head>
+<body class="min-h-screen bg-amber-50 text-slate-800">
+    <header class="mx-auto mt-3 flex w-[calc(100%-1rem)] max-w-5xl items-center justify-between rounded-xl bg-white/95 px-4 py-3 shadow-lg shadow-slate-900/10 sm:mt-5 sm:w-[calc(100%-2rem)] sm:px-6">
+        <a href="../index.html" class="inline-flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold text-slate-700 transition hover:bg-red-50 hover:text-red-700"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Pokédex</span></a>
+        <span class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Pokémon comparison</span>
+    </header>
+    <main class="mx-auto my-5 w-[calc(100%-1rem)] max-w-5xl sm:my-8 sm:w-[calc(100%-2rem)]">
+        <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/10 sm:p-8">
+            <div class="mb-7 text-center">
+                <p class="text-sm font-bold uppercase tracking-[0.2em] text-red-700">Pokédex matchup</p>
+                <h1 class="mt-2 text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">Compare Pokémon</h1>
+                <p class="mt-2 text-sm text-slate-600">Choose two Pokémon to compare their base stats side by side.</p>
+            </div>
+            <form id="compareForm" class="grid gap-4 sm:grid-cols-[1fr_auto_1fr] sm:items-end" novalidate>
+                <label class="block text-sm font-semibold text-slate-700">First Pokémon
+                    <div class="relative mt-2">
+                    <input id="pokemonOne" value="bulbasaur" autocomplete="off" required placeholder="Search by name or number" aria-autocomplete="list" aria-controls="pokemonOneSuggestions" aria-expanded="false" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base capitalize shadow-sm outline-none transition focus:border-red-600 focus:ring-2 focus:ring-red-100">
+                    <ul id="pokemonOneSuggestions" role="listbox" class="absolute left-0 right-0 top-full z-20 mt-1 hidden max-h-60 overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 text-left shadow-lg"></ul>
+                    </div>
+                </label>
+                <span class="col-span-full justify-self-center pt-3 text-center text-sm font-black uppercase tracking-widest text-slate-400 sm:col-span-1 sm:pb-3">vs</span>
+                <label class="block text-sm font-semibold text-slate-700">Second Pokémon
+                    <div class="relative mt-2">
+                    <input id="pokemonTwo" value="charizard" autocomplete="off" required placeholder="Search by name or number" aria-autocomplete="list" aria-controls="pokemonTwoSuggestions" aria-expanded="false" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base capitalize shadow-sm outline-none transition focus:border-red-600 focus:ring-2 focus:ring-red-100">
+                    <ul id="pokemonTwoSuggestions" role="listbox" class="absolute left-0 right-0 top-full z-20 mt-1 hidden max-h-60 overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 text-left shadow-lg"></ul>
+                    </div>
+                </label>
+                <button class="sm:col-span-3 mx-auto inline-flex items-center gap-2 rounded-xl bg-red-700 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2" type="submit"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> Compare</button>
+            </form>
+            <p id="compareMessage" class="mt-5 text-center text-sm text-slate-600" role="status" aria-live="polite">Loading Pokémon list…</p>
+            <section id="comparison" class="mt-8 hidden" aria-label="Pokémon comparison">
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <article id="pokemonOneCard" class="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center sm:p-6"></article>
+                    <article id="pokemonTwoCard" class="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center sm:p-6"></article>
+                </div>
+                <div id="winnerResult" class="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-center" aria-live="polite"></div>
+                <h2 class="mb-4 mt-8 text-xl font-bold text-slate-900">Base stats</h2>
+                <div id="statComparison" class="space-y-5"></div>
+                <p class="mt-5 text-center text-xs text-slate-500">Bars share a 0–255 scale. Values are each Pokémon’s base stats.</p>
+            </section>
+        </section>
+    </main>
+    <script src="../js/compare.js" defer></script>
+</body>
+</html>

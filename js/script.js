@@ -412,8 +412,13 @@ document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && menuButton.getAttribute("aria-expanded") === "true") setMenuOpen(false);
 });
 selectall("#navLinks li").forEach((link) => {
-    link.addEventListener("click", () => {
+    link.addEventListener("click", (event) => {
         setMenuOpen(false);
+        // Keep the anchor's native behavior when it was clicked directly,
+        // and make the rest of the list item's padding/icon area clickable.
+        if (event.target.closest("a")) return;
+        const anchor = link.querySelector("a[href]");
+        if (anchor) window.location.assign(anchor.href);
     });
 });
 AOS.init({
