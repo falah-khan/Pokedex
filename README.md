@@ -14,7 +14,7 @@ A responsive Pokédex built with HTML, Tailwind CSS, and JavaScript. It uses Pok
 
 ## Live site
 
-[Open the Pokédex](https://falah-khan.github.io/Pokedex/)
+[Open the Pokédex](https://pokedex-falah.vercel.app/)
 
 ## Features
 
